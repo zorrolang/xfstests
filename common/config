@@ -722,11 +722,7 @@ _overlay_config_override()
 	#    the new BASE_SCRATCH/TEST_DEV/MNT vars are set to the values
 	#    of the configured base fs and SCRATCH/TEST_DEV vars are set to the
 	#    overlayfs base and mount dirs inside base fs mount.
-	if [ ! -b "$TEST_DEV" ] && [ ! -c "$TEST_DEV" ] && \
-	   [ "$BASE_FSTYP" != tmpfs ]; then
-		_export_ovl_base_aliases
-		return 0
-	fi
+	[ -b "$TEST_DEV" ] || [ -c "$TEST_DEV" ] || [ "$BASE_FSTYP" == tmpfs ] || return 0
 
 	# Store original base fs vars
 	export BASE_TEST_DEV="$TEST_DEV"
@@ -742,11 +738,7 @@ _overlay_config_override()
 	export TEST_DIR="$BASE_TEST_DIR/$OVL_MNT"
 	export MOUNT_OPTIONS="$OVERLAY_MOUNT_OPTIONS"
 
-	if [ ! -b "$SCRATCH_DEV" ] && [ ! -c "$SCRATCH_DEV" ] && \
-	   [ "$BASE_FSTYP" != tmpfs ]; then
-		_export_ovl_base_aliases
-		return 0
-	fi
+	[ -b "$SCRATCH_DEV" ] || [ -c "$SCRATCH_DEV" ] || [ "$BASE_FSTYP" == tmpfs ] || return 0
 
 	# Store original base fs vars
 	export BASE_SCRATCH_DEV="$SCRATCH_DEV"
@@ -760,21 +752,6 @@ _overlay_config_override()
 	export FSCK_OPTIONS="$OVERLAY_FSCK_OPTIONS"
 	[ -z "$FSCK_OPTIONS" ] && _fsck_opts
 	export IDMAPPED_MOUNTS="$IDMAPPED_MOUNTS"
-
-	_export_ovl_base_aliases
-}
-
-# FIXME: transitional aliases to keep tests that still use the old
-# OVL_BASE_* variable names working.  Remove once all tests are
-# updated to use the generic BASE_* names.
-_export_ovl_base_aliases()
-{
-	export OVL_BASE_FSTYP="$BASE_FSTYP"
-	export OVL_BASE_TEST_DEV="$BASE_TEST_DEV"
-	export OVL_BASE_TEST_DIR="$BASE_TEST_DIR"
-	export OVL_BASE_SCRATCH_DEV="$BASE_SCRATCH_DEV"
-	export OVL_BASE_SCRATCH_MNT="$BASE_SCRATCH_MNT"
-	export OVL_BASE_MOUNT_OPTIONS="$BASE_MOUNT_OPTIONS"
 }
 
 _overlay_config_restore()
