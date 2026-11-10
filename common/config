@@ -692,6 +692,67 @@ _canonicalize_devices()
 	fi
 }
 
+# Upper layer filesystems that may use a base filesystem, i.e. store
+# their underlying filesystem configuration in the BASE_* variables).
+# Extend this list when adding base fs support for another upper fs
+# (e.g. nfs or cifs).
+_is_upper_fs()
+{
+	local fstyp=${1:-$FSTYP}
+
+	case "$fstyp" in
+	overlay)
+		return 0
+		;;
+	*)
+		return 1
+		;;
+	esac
+}
+
+# The base fs config state machine, derived from the (FSTYP,
+# BASE_FSTYP) variable pair:
+#
+#   FSTYP        BASE_FSTYP     mode      meaning
+#   -----------  -------------  --------  ------------------------------
+#   local fs     empty          none      plain local fs tests
+#   upper fs     empty          legacy    user-provided source, fstests
+#                                         does not manage the base fs
+#   upper fs     local fs       modern    fstests manages the base fs,
+#                                         saved in the BASE_* variables
+#   local fs     set            invalid   stale BASE_* leftovers, cleared
+#                                         by *config_override
+#   upper fs     == FSTYP       invalid   self-nesting, not allowed
+#
+# Note: even in modern mode, the per-fs override function may still
+# take its legacy branch if the configured source (e.g. a directory
+# instead of a block device) indicates that the base fs should not be
+# managed by fstests.
+# Print the current mode to stdout.
+_base_fs_mode()
+{
+	if [ -n "$BASE_FSTYP" ]; then
+		if _is_upper_fs && [ "$BASE_FSTYP" != "$FSTYP" ]; then
+			echo modern
+		else
+			echo invalid
+		fi
+		return
+	fi
+	if _is_upper_fs; then
+		echo legacy
+	else
+		echo none
+	fi
+}
+
+# Returns success if the current configuration uses a base fs that is
+# managed by fstests (i.e. _base_fs_mode is modern).
+_is_base_fs_managed()
+{
+	[ "$(_base_fs_mode)" == "modern" ]
+}
+
 # On check --fs overlay, for the non multi section config case, this
 # function is called on every test, before init_rc().
 # When SCRATCH/TEST_* vars are defined in config file, config file
