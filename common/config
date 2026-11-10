@@ -651,7 +651,7 @@ _canonicalize_mountpoint()
 		return 0
 	fi
 
-	if [ "$FSTYP" != "overlay" ] || [[ "$name" == OVL_BASE_* ]]; then
+	if [ "$FSTYP" != "overlay" ] || [[ "$name" == BASE_* ]]; then
 		_fatal "common/config: $name ($dir) is not a directory"
 	fi
 
@@ -660,7 +660,7 @@ _canonicalize_mountpoint()
 	# mkdir the overlay mount point dir anyway
 	local base=`basename $dir`
 	local parent=`dirname $dir`
-	parent=`_canonicalize_mountpoint OVL_BASE_$name "$parent"`
+	parent=`_canonicalize_mountpoint BASE_$name "$parent"`
 
 	# prepend the overlay mount point to canonical parent path
 	echo "$parent/$base"
@@ -708,61 +708,84 @@ _overlay_config_override()
 	#
 	# 1. (legacy) SCRATCH/TEST_DEV point to existing directories
 	#    on an already mounted fs.  In this case, the new
-	#    OVL_BASE_SCRATCH/TEST_* vars are set to use the legacy
+	#    BASE_SCRATCH/TEST_* vars are set to use the legacy
 	#    vars values (even though they may not be mount points).
 	#
-	[ ! -d "$TEST_DEV" ] || export OVL_BASE_TEST_DIR="$TEST_DEV"
-	[ ! -d "$SCRATCH_DEV" ] || export OVL_BASE_SCRATCH_MNT="$SCRATCH_DEV"
+	[ ! -d "$TEST_DEV" ] || export BASE_TEST_DIR="$TEST_DEV"
+	[ ! -d "$SCRATCH_DEV" ] || export BASE_SCRATCH_MNT="$SCRATCH_DEV"
 
 	# Config file may specify base fs type, but we obay --fs overlay flag
-	[ "$FSTYP" == overlay ] || export OVL_BASE_FSTYP="$FSTYP"
+	[ "$FSTYP" == overlay ] || export BASE_FSTYP="$FSTYP"
 	export FSTYP=overlay
 
 	# 2. SCRATCH/TEST_DEV point to the base fs partitions.  In this case,
-	#    the new OVL_BASE_SCRATCH/TEST_DEV/MNT vars are set to the values
+	#    the new BASE_SCRATCH/TEST_DEV/MNT vars are set to the values
 	#    of the configured base fs and SCRATCH/TEST_DEV vars are set to the
 	#    overlayfs base and mount dirs inside base fs mount.
-	[ -b "$TEST_DEV" ] || [ -c "$TEST_DEV" ] || [ "$OVL_BASE_FSTYP" == tmpfs ] || return 0
+	if [ ! -b "$TEST_DEV" ] && [ ! -c "$TEST_DEV" ] && \
+	   [ "$BASE_FSTYP" != tmpfs ]; then
+		_export_ovl_base_aliases
+		return 0
+	fi
 
 	# Store original base fs vars
-	export OVL_BASE_TEST_DEV="$TEST_DEV"
-	export OVL_BASE_TEST_DIR="$TEST_DIR"
+	export BASE_TEST_DEV="$TEST_DEV"
+	export BASE_TEST_DIR="$TEST_DIR"
 	# If config does not set MOUNT_OPTIONS, its value may be
 	# leftover from previous _overlay_config_override, so
 	# don't use that value for base fs mount
 	[ "$MOUNT_OPTIONS" != "$OVERLAY_MOUNT_OPTIONS" ] || unset MOUNT_OPTIONS
-	export OVL_BASE_MOUNT_OPTIONS="$MOUNT_OPTIONS"
+	export BASE_MOUNT_OPTIONS="$MOUNT_OPTIONS"
 
 	# Set TEST vars to overlay base and mount dirs inside base fs
-	export TEST_DEV="$OVL_BASE_TEST_DIR"
-	export TEST_DIR="$OVL_BASE_TEST_DIR/$OVL_MNT"
+	export TEST_DEV="$BASE_TEST_DIR"
+	export TEST_DIR="$BASE_TEST_DIR/$OVL_MNT"
 	export MOUNT_OPTIONS="$OVERLAY_MOUNT_OPTIONS"
 
-	[ -b "$SCRATCH_DEV" ] || [ -c "$SCRATCH_DEV" ] || [ "$OVL_BASE_FSTYP" == tmpfs ] || return 0
+	if [ ! -b "$SCRATCH_DEV" ] && [ ! -c "$SCRATCH_DEV" ] && \
+	   [ "$BASE_FSTYP" != tmpfs ]; then
+		_export_ovl_base_aliases
+		return 0
+	fi
 
 	# Store original base fs vars
-	export OVL_BASE_SCRATCH_DEV="$SCRATCH_DEV"
-	export OVL_BASE_SCRATCH_MNT="$SCRATCH_MNT"
+	export BASE_SCRATCH_DEV="$SCRATCH_DEV"
+	export BASE_SCRATCH_MNT="$SCRATCH_MNT"
 
 	# Set SCRATCH vars to overlay base and mount dirs inside base fs
-	export SCRATCH_DEV="$OVL_BASE_SCRATCH_MNT"
-	export SCRATCH_MNT="$OVL_BASE_SCRATCH_MNT/$OVL_MNT"
+	export SCRATCH_DEV="$BASE_SCRATCH_MNT"
+	export SCRATCH_MNT="$BASE_SCRATCH_MNT/$OVL_MNT"
 
 	# Set fsck options, use default if user not set directly.
 	export FSCK_OPTIONS="$OVERLAY_FSCK_OPTIONS"
 	[ -z "$FSCK_OPTIONS" ] && _fsck_opts
 	export IDMAPPED_MOUNTS="$IDMAPPED_MOUNTS"
+
+	_export_ovl_base_aliases
+}
+
+# FIXME: transitional aliases to keep tests that still use the old
+# OVL_BASE_* variable names working.  Remove once all tests are
+# updated to use the generic BASE_* names.
+_export_ovl_base_aliases()
+{
+	export OVL_BASE_FSTYP="$BASE_FSTYP"
+	export OVL_BASE_TEST_DEV="$BASE_TEST_DEV"
+	export OVL_BASE_TEST_DIR="$BASE_TEST_DIR"
+	export OVL_BASE_SCRATCH_DEV="$BASE_SCRATCH_DEV"
+	export OVL_BASE_SCRATCH_MNT="$BASE_SCRATCH_MNT"
+	export OVL_BASE_MOUNT_OPTIONS="$BASE_MOUNT_OPTIONS"
 }
 
 _overlay_config_restore()
 {
 	export OVERLAY=true
-	[ -z "$OVL_BASE_FSTYP" ] || export FSTYP=$OVL_BASE_FSTYP
-	[ -z "$OVL_BASE_TEST_DEV" ] || export TEST_DEV=$OVL_BASE_TEST_DEV
-	[ -z "$OVL_BASE_TEST_DIR" ] || export TEST_DIR=$OVL_BASE_TEST_DIR
-	[ -z "$OVL_BASE_SCRATCH_DEV" ] || export SCRATCH_DEV=$OVL_BASE_SCRATCH_DEV
-	[ -z "$OVL_BASE_SCRATCH_MNT" ] || export SCRATCH_MNT=$OVL_BASE_SCRATCH_MNT
-	[ -z "$OVL_BASE_MOUNT_OPTIONS" ] || export MOUNT_OPTIONS=$OVL_BASE_MOUNT_OPTIONS
+	[ -z "$BASE_FSTYP" ] || export FSTYP=$BASE_FSTYP
+	[ -z "$BASE_TEST_DEV" ] || export TEST_DEV=$BASE_TEST_DEV
+	[ -z "$BASE_TEST_DIR" ] || export TEST_DIR=$BASE_TEST_DIR
+	[ -z "$BASE_SCRATCH_DEV" ] || export SCRATCH_DEV=$BASE_SCRATCH_DEV
+	[ -z "$BASE_SCRATCH_MNT" ] || export SCRATCH_MNT=$BASE_SCRATCH_MNT
+	[ -z "$BASE_MOUNT_OPTIONS" ] || export MOUNT_OPTIONS=$BASE_MOUNT_OPTIONS
 }
 
 # Parse config section options. This function will parse all the configuration
@@ -795,7 +818,7 @@ get_next_config() {
 
 	# We might have overriden FSTYP and TEST/SCRATCH vars with overlay values
 	# in the previous section, so restore them to original values stored in
-	# OVL_BASE_*.
+	# BASE_*.
 	# We need to do this *before* old FSTYP and MOUNT_OPTIONS are recorded
 	# and *before* SCRATCH_DEV and MOUNT_OPTIONS are unset
 	if [ "$FSTYP" == "overlay" ]; then

@@ -574,7 +574,7 @@ _scratch_cycle_mount()
         return
         ;;
     overlay)
-        if [ "$OVL_BASE_FSTYP" = tmpfs ]; then
+        if [ "$BASE_FSTYP" = tmpfs ]; then
             _unmount $SCRATCH_MNT
             unmounted=true
         fi
@@ -592,13 +592,13 @@ _scratch_shutdown()
 {
 	if [ $FSTYP = "overlay" ]; then
 		# In lagacy overlay usage, it may specify directory as
-		# SCRATCH_DEV, in this case OVL_BASE_SCRATCH_DEV
-		# will be null, so check OVL_BASE_SCRATCH_DEV before
+		# SCRATCH_DEV, in this case BASE_SCRATCH_DEV
+		# will be null, so check BASE_SCRATCH_DEV before
 		# running shutdown to avoid shutting down base fs accidently.
-		if [ -z $OVL_BASE_SCRATCH_DEV ]; then
+		if [ -z $BASE_SCRATCH_DEV ]; then
 			_fail "_scratch_shutdown: call _require_scratch_shutdown first in test"
 		else
-			$here/src/godown $* $OVL_BASE_SCRATCH_MNT
+			$here/src/godown $* $BASE_SCRATCH_MNT
 		fi
 	else
 		$here/src/godown $* $SCRATCH_MNT
@@ -610,7 +610,7 @@ _scratch_shutdown()
 _scratch_shutdown_handle()
 {
 	if [ $FSTYP = "overlay" ]; then
-		echo $OVL_BASE_SCRATCH_MNT
+		echo $BASE_SCRATCH_MNT
 	else
 		echo $SCRATCH_MNT
 	fi
@@ -620,10 +620,10 @@ _scratch_shutdown_and_syncfs()
 {
 	if [ $FSTYP = "overlay" ]; then
 		# In legacy overlay usage, it may specify directory as
-		# SCRATCH_DEV, in this case OVL_BASE_SCRATCH_DEV
-		# will be null, so check OVL_BASE_SCRATCH_DEV before
+		# SCRATCH_DEV, in this case BASE_SCRATCH_DEV
+		# will be null, so check BASE_SCRATCH_DEV before
 		# running shutdown to avoid shutting down base fs accidently.
-		if [ -z $OVL_BASE_SCRATCH_DEV ]; then
+		if [ -z $BASE_SCRATCH_DEV ]; then
 			_fail "_scratch_shutdown: call _require_scratch_shutdown first in test"
 		fi
 		# This command is complicated a bit because in the case of overlayfs the
@@ -748,7 +748,7 @@ _test_cycle_mount()
         return
         ;;
     overlay)
-        if [ "$OVL_BASE_FSTYP" = tmpfs ]; then
+        if [ "$BASE_FSTYP" = tmpfs ]; then
             _unmount $TEST_DIR
             unmounted=true
         fi
@@ -990,10 +990,10 @@ _scratch_cleanup_files()
 	case $FSTYP in
 	overlay)
 		# Avoid rm -rf /* if we messed up
-		[ -n "$OVL_BASE_SCRATCH_MNT" ] || return 1
+		[ -n "$BASE_SCRATCH_MNT" ] || return 1
 		_overlay_base_scratch_mount || return 1
-		rm -rf $OVL_BASE_SCRATCH_MNT/* || return 1
-		_overlay_mkdirs $OVL_BASE_SCRATCH_MNT
+		rm -rf $BASE_SCRATCH_MNT/* || return 1
+		_overlay_mkdirs $BASE_SCRATCH_MNT
 		# leave base fs mouted so tests can setup lower/upper dir files
 		;;
 	*)
@@ -1581,12 +1581,12 @@ _repair_scratch_fs()
 	local dev=$SCRATCH_DEV
 	local fstyp=$FSTYP
 	local fsopts=
-	if [ $FSTYP = "overlay" -a -n "$OVL_BASE_SCRATCH_DEV" ]; then
+	if [ $FSTYP = "overlay" -a -n "$BASE_SCRATCH_DEV" ]; then
 		_repair_overlay_scratch_fs
 		# Fall through to repair base fs
-		dev=$OVL_BASE_SCRATCH_DEV
-		fstyp=$OVL_BASE_FSTYP
-		_unmount $OVL_BASE_SCRATCH_MNT
+		dev=$BASE_SCRATCH_DEV
+		fstyp=$BASE_FSTYP
+		_unmount $BASE_SCRATCH_MNT
 	fi
 	if [[ "$FSTYP" =~ ext[234]$ ]]; then
 		fsopts="-f"
@@ -2080,13 +2080,13 @@ _require_scratch_nocheck()
 		fi
 		;;
 	overlay)
-		if [ -z "$OVL_BASE_SCRATCH_MNT" -o ! -d "$OVL_BASE_SCRATCH_MNT" ]; then
-			_notrun "this test requires a valid \$OVL_BASE_SCRATCH_MNT as ovl base dir"
+		if [ -z "$BASE_SCRATCH_MNT" -o ! -d "$BASE_SCRATCH_MNT" ]; then
+			_notrun "this test requires a valid \$BASE_SCRATCH_MNT as ovl base dir"
 		fi
-		# if $SCRATCH_MNT is derived from $OVL_BASE_SCRATCH_MNT then
+		# if $SCRATCH_MNT is derived from $BASE_SCRATCH_MNT then
 		# don't check $SCRATCH_MNT dir here because base fs may not be mounted
 		# and we will create the mount point anyway on _overlay_mount
-		if [ "$SCRATCH_MNT" != "$OVL_BASE_SCRATCH_MNT/$OVL_MNT" -a ! -d "$SCRATCH_MNT" ]; then
+		if [ "$SCRATCH_MNT" != "$BASE_SCRATCH_MNT/$OVL_MNT" -a ! -d "$SCRATCH_MNT" ]; then
 			_notrun "this test requires a valid \$SCRATCH_MNT"
 		fi
 		;;
@@ -2307,7 +2307,7 @@ _require_test()
 		fi
 		;;
 	overlay)
-		if [ -z "$OVL_BASE_TEST_DIR" -o ! -d "$OVL_BASE_TEST_DIR" ]; then
+		if [ -z "$BASE_TEST_DIR" -o ! -d "$BASE_TEST_DIR" ]; then
 			_notrun "this test requires a valid \$TEST_DIR as ovl base dir"
 		fi
 		if [ ! -d "$TEST_DIR" ]; then
@@ -2830,8 +2830,8 @@ _filesystem_timestamp_range()
 		echo "$s64min $s64max"
 		;;
 	overlay)
-		if [ ! -z $OVL_BASE_FSTYP -a $OVL_BASE_FSTYP != "overlay" ]; then
-			_filesystem_timestamp_range $OVL_BASE_TEST_DEV $OVL_BASE_FSTYP
+		if [ ! -z $BASE_FSTYP -a $BASE_FSTYP != "overlay" ]; then
+			_filesystem_timestamp_range $BASE_TEST_DEV $BASE_FSTYP
 		else
 			echo "-1 -1"
 		fi
@@ -3442,8 +3442,8 @@ _fstyp_has_non_default_seek_data_hole()
 		return $?
 		;;
 	overlay)
-		if [ ! -z $OVL_BASE_FSTYP -a $OVL_BASE_FSTYP != "overlay" ]; then
-			_fstyp_has_non_default_seek_data_hole $OVL_BASE_FSTYP
+		if [ ! -z $BASE_FSTYP -a $BASE_FSTYP != "overlay" ]; then
+			_fstyp_has_non_default_seek_data_hole $BASE_FSTYP
 			return $?
 		else
 			# Assume that base fs has default behavior
@@ -4198,14 +4198,14 @@ _require_scratch_shutdown()
 	_scratch_mount
 
 	if [ $FSTYP = "overlay" ]; then
-		if [ -z $OVL_BASE_SCRATCH_DEV ]; then
+		if [ -z $BASE_SCRATCH_DEV ]; then
 			# In legacy overlay usage, it may specify directory as
-			# SCRATCH_DEV, in this case OVL_BASE_SCRATCH_DEV
-			# will be null, so check OVL_BASE_SCRATCH_DEV before
+			# SCRATCH_DEV, in this case BASE_SCRATCH_DEV
+			# will be null, so check BASE_SCRATCH_DEV before
 			# running shutdown to avoid shutting down base fs accidently.
-			_notrun "This test requires a valid $OVL_BASE_SCRATCH_DEV as ovl base fs"
+			_notrun "This test requires a valid \$BASE_SCRATCH_DEV as ovl base fs"
 		else
-			$here/src/godown -f $OVL_BASE_SCRATCH_MNT 2>&1 \
+			$here/src/godown -f $BASE_SCRATCH_MNT 2>&1 \
 			|| _notrun "Underlying filesystem does not support shutdown"
 		fi
 	else
@@ -4405,9 +4405,9 @@ _has_metadata_journaling()
 		;;
 	overlay)
 		# metadata journaling check is based on base filesystem configurations
-		# and  because --fs overlay option saves those configurations to OVL_BASE_*,
+		# and  because --fs overlay option saves those configurations to BASE_*,
 		# adding restore/override the configurations before/after the check.
-		if [ ! -z $OVL_BASE_FSTYP -a $OVL_BASE_FSTYP != "overlay" ]; then
+		if [ ! -z $BASE_FSTYP -a $BASE_FSTYP != "overlay" ]; then
 			local ret
 
 			_overlay_config_restore

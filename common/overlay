@@ -12,8 +12,8 @@ export OVL_XATTR_NLINK="trusted.overlay.nlink"
 export OVL_XATTR_UPPER="trusted.overlay.upper"
 export OVL_XATTR_METACOPY="trusted.overlay.metacopy"
 
-if [ -n "$OVL_BASE_FSTYP" ];then
-	_source_specific_fs $OVL_BASE_FSTYP
+if [ -n "$BASE_FSTYP" ];then
+	_source_specific_fs $BASE_FSTYP
 fi
 
 # helper function to do the actual overlayfs mount operation
@@ -35,7 +35,7 @@ _overlay_mount_dirs()
 # Mount with mnt/dev of scratch mount and custom mount options
 _overlay_scratch_mount_opts()
 {
-	_mount -t overlay $OVL_BASE_SCRATCH_MNT $SCRATCH_MNT $*
+	_mount -t overlay $BASE_SCRATCH_MNT $SCRATCH_MNT $*
 }
 
 # Mount with same options/mnt/dev of scratch mount, but optionally
@@ -48,7 +48,7 @@ _overlay_scratch_mount_dirs()
 	shift 3
 
 	_overlay_mount_dirs $lowerdir $upperdir $workdir \
-				$* $OVL_BASE_SCRATCH_MNT $SCRATCH_MNT
+				$* $BASE_SCRATCH_MNT $SCRATCH_MNT
 }
 
 _overlay_mkdirs()
@@ -95,8 +95,8 @@ _overlay_base_mount()
 		return 1
 	fi
 
-	if [ $OVL_BASE_FSTYP ]; then
-		_mount -t $OVL_BASE_FSTYP $* $dev $mnt
+	if [ $BASE_FSTYP ]; then
+		_mount -t $BASE_FSTYP $* $dev $mnt
 	else
 		_mount $* $dev $mnt
 	fi
@@ -106,22 +106,22 @@ _overlay_base_mount()
 
 _overlay_base_test_mount()
 {
-	_overlay_base_mount OVL_BASE_TEST_DEV OVL_BASE_TEST_DIR \
-			"$OVL_BASE_TEST_DEV" "$OVL_BASE_TEST_DIR" \
+	_overlay_base_mount BASE_TEST_DEV BASE_TEST_DIR \
+			"$BASE_TEST_DEV" "$BASE_TEST_DIR" \
 			$TEST_FS_MOUNT_OPTS $SELINUX_MOUNT_OPTIONS
 }
 
 _overlay_test_mount()
 {
 	_overlay_base_test_mount && \
-		_overlay_mount $OVL_BASE_TEST_DIR $TEST_DIR $*
+		_overlay_mount $BASE_TEST_DIR $TEST_DIR $*
 }
 
 _overlay_base_scratch_mount()
 {
-	_overlay_base_mount OVL_BASE_SCRATCH_DEV OVL_BASE_SCRATCH_MNT \
-			"$OVL_BASE_SCRATCH_DEV" "$OVL_BASE_SCRATCH_MNT" \
-			$OVL_BASE_MOUNT_OPTIONS $SELINUX_MOUNT_OPTIONS
+	_overlay_base_mount BASE_SCRATCH_DEV BASE_SCRATCH_MNT \
+			"$BASE_SCRATCH_DEV" "$BASE_SCRATCH_MNT" \
+			$BASE_MOUNT_OPTIONS $SELINUX_MOUNT_OPTIONS
 }
 
 _overlay_scratch_mount()
@@ -135,7 +135,7 @@ _overlay_scratch_mount()
 	fi
 
 	_overlay_base_scratch_mount && \
-		_overlay_mount $OVL_BASE_SCRATCH_MNT $SCRATCH_MNT $*
+		_overlay_mount $BASE_SCRATCH_MNT $SCRATCH_MNT $*
 }
 
 _overlay_base_unmount()
@@ -151,13 +151,13 @@ _overlay_base_unmount()
 _overlay_test_unmount()
 {
 	_unmount $TEST_DIR
-	_overlay_base_unmount "$OVL_BASE_TEST_DEV" "$OVL_BASE_TEST_DIR"
+	_overlay_base_unmount "$BASE_TEST_DEV" "$BASE_TEST_DIR"
 }
 
 _overlay_scratch_unmount()
 {
 	_unmount $SCRATCH_MNT
-	_overlay_base_unmount "$OVL_BASE_SCRATCH_DEV" "$OVL_BASE_SCRATCH_MNT"
+	_overlay_base_unmount "$BASE_SCRATCH_DEV" "$BASE_SCRATCH_MNT"
 }
 
 # Check that a specific overlayfs feature is supported
@@ -231,9 +231,9 @@ _require_scratch_overlay_xattr_escapes()
 
 _require_scratch_overlay_verity()
 {
-	local lowerdirs="$OVL_BASE_SCRATCH_MNT/$OVL_UPPER:$OVL_BASE_SCRATCH_MNT/$OVL_LOWER"
+	local lowerdirs="$BASE_SCRATCH_MNT/$OVL_UPPER:$BASE_SCRATCH_MNT/$OVL_LOWER"
 
-	_require_scratch_verity "$OVL_BASE_FSTYP" "$OVL_BASE_SCRATCH_MNT"
+	_require_scratch_verity "$BASE_FSTYP" "$BASE_SCRATCH_MNT"
 
 	_scratch_mkfs > /dev/null 2>&1
 	_overlay_scratch_mount_dirs "$lowerdirs" "-" "-" \
@@ -246,7 +246,7 @@ _require_scratch_overlay_verity()
 # Check kernel support for <lowerdirs>::<lowerdatadir> format
 _require_scratch_overlay_lowerdata_layers()
 {
-	local lowerdirs="$OVL_BASE_SCRATCH_MNT/$OVL_UPPER::$OVL_BASE_SCRATCH_MNT/$OVL_LOWER"
+	local lowerdirs="$BASE_SCRATCH_MNT/$OVL_UPPER::$BASE_SCRATCH_MNT/$OVL_LOWER"
 
 	_scratch_mkfs > /dev/null 2>&1
 	_overlay_scratch_mount_dirs "$lowerdirs" "-" "-" \
@@ -259,8 +259,8 @@ _require_scratch_overlay_lowerdata_layers()
 # Check kernel support for lowerdir+=<lowerdir>,datadir+=<lowerdatadir> format
 _require_scratch_overlay_lowerdir_add_layers()
 {
-	local lowerdir="$OVL_BASE_SCRATCH_MNT/$OVL_UPPER"
-	local datadir="$OVL_BASE_SCRATCH_MNT/$OVL_LOWER"
+	local lowerdir="$BASE_SCRATCH_MNT/$OVL_UPPER"
+	local datadir="$BASE_SCRATCH_MNT/$OVL_LOWER"
 
 	_scratch_mkfs > /dev/null 2>&1
 	_overlay_scratch_mount_opts \
@@ -274,8 +274,8 @@ _require_scratch_overlay_lowerdir_add_layers()
 # Check kernel support for datadir+=<datadir> without "metacopy=on" option
 _require_scratch_overlay_datadir_without_metacopy()
 {
-	local lowerdir="$OVL_BASE_SCRATCH_MNT/$OVL_UPPER"
-	local datadir="$OVL_BASE_SCRATCH_MNT/$OVL_LOWER"
+	local lowerdir="$BASE_SCRATCH_MNT/$OVL_UPPER"
+	local datadir="$BASE_SCRATCH_MNT/$OVL_LOWER"
 
 	_scratch_mkfs > /dev/null 2>&1
 	_overlay_scratch_mount_opts \
@@ -289,8 +289,8 @@ _require_scratch_overlay_datadir_without_metacopy()
 # Check kernel support for the "redirect_dir=followdata" mount option
 _require_scratch_overlay_redirect_followdata()
 {
-	local lowerdir="$OVL_BASE_SCRATCH_MNT/$OVL_UPPER"
-	local datadir="$OVL_BASE_SCRATCH_MNT/$OVL_LOWER"
+	local lowerdir="$BASE_SCRATCH_MNT/$OVL_UPPER"
+	local datadir="$BASE_SCRATCH_MNT/$OVL_LOWER"
 
 	_scratch_mkfs > /dev/null 2>&1
 	_overlay_scratch_mount_opts \
@@ -450,26 +450,26 @@ _overlay_check_fs()
 _check_overlay_test_fs()
 {
 	_overlay_check_fs "$TEST_DIR" \
-		OVL_BASE_TEST_DEV OVL_BASE_TEST_DIR \
-		"$OVL_BASE_TEST_DEV" "$OVL_BASE_TEST_DIR" \
+		BASE_TEST_DEV BASE_TEST_DIR \
+		"$BASE_TEST_DEV" "$BASE_TEST_DIR" \
 		$TEST_FS_MOUNT_OPTS $SELINUX_MOUNT_OPTIONS
 }
 
 _check_overlay_scratch_fs()
 {
 	_overlay_check_fs "$SCRATCH_MNT" \
-		OVL_BASE_SCRATCH_DEV OVL_BASE_SCRATCH_MNT \
-		"$OVL_BASE_SCRATCH_DEV" "$OVL_BASE_SCRATCH_MNT" \
-		$OVL_BASE_MOUNT_OPTIONS $SELINUX_MOUNT_OPTIONS
+		BASE_SCRATCH_DEV BASE_SCRATCH_MNT \
+		"$BASE_SCRATCH_DEV" "$BASE_SCRATCH_MNT" \
+		$BASE_MOUNT_OPTIONS $SELINUX_MOUNT_OPTIONS
 }
 
 _repair_overlay_scratch_fs()
 {
 	# Base fs needs to be mounted for overlayfs check
 	_overlay_base_scratch_mount
-	_overlay_fsck_dirs $OVL_BASE_SCRATCH_MNT/$OVL_LOWER \
-		$OVL_BASE_SCRATCH_MNT/$OVL_UPPER \
-		$OVL_BASE_SCRATCH_MNT/$OVL_WORK -y
+	_overlay_fsck_dirs $BASE_SCRATCH_MNT/$OVL_LOWER \
+		$BASE_SCRATCH_MNT/$OVL_UPPER \
+		$BASE_SCRATCH_MNT/$OVL_WORK -y
 	local res=$?
 	case $res in
 	$FSCK_OK|$FSCK_NONDESTRUCT)
@@ -529,9 +529,9 @@ _unionmount_testsuite_run()
 	# for both layers in samefs runs.
 	if (echo $* | grep -qv samefs) ; then
 		_overlay_base_test_mount
-		export UNIONMOUNT_LOWERDIR=$OVL_BASE_TEST_DIR/union
+		export UNIONMOUNT_LOWERDIR=$BASE_TEST_DIR/union
 	fi
-	export UNIONMOUNT_BASEDIR=$OVL_BASE_SCRATCH_MNT/union
+	export UNIONMOUNT_BASEDIR=$BASE_SCRATCH_MNT/union
 	export UNIONMOUNT_MNTOPTIONS="$OVERLAY_MOUNT_OPTIONS"
 
 	_scratch_mkfs

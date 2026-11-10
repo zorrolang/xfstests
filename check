@@ -405,7 +405,7 @@ parse_check_args()
 		--fs)
 			if [ "$2" == "overlay" ];then
 				[ "$FSTYP" == overlay ] || \
-					export OVL_BASE_FSTYP="$FSTYP"
+					export BASE_FSTYP="$FSTYP"
 				FSTYP=overlay
 				export OVERLAY=true
 			else
