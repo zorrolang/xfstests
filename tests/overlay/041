@@ -25,7 +25,7 @@ _require_attrs trusted
 _require_test_program "t_dir_type"
 _require_scratch_overlay_features xino
 
-lowerdir=$OVL_BASE_TEST_DIR/$seq-ovl-lower
+lowerdir=$BASE_TEST_DIR/$seq-ovl-lower
 rm -rf $lowerdir
 mkdir $lowerdir
 
@@ -35,8 +35,8 @@ touch $lowerdir/test_file
 
 _scratch_mkfs
 
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-workdir=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+workdir=$BASE_SCRATCH_MNT/$OVL_WORK
 
 # Enabling xino in this test requires that base filesystem inode numbers will
 # not use bit 63 in inode number of the test files, because bit 63 is used by
@@ -146,8 +146,8 @@ $UMOUNT_PROG $SCRATCH_MNT
 _overlay_check_scratch_dirs $lowerdir $upperdir $workdir -o xino=on
 
 # Verify pure lower residing in dir which has another lower layer
-middir=$OVL_BASE_TEST_DIR/$seq-ovl-mid
-lowerdir=$OVL_BASE_TEST_DIR/$seq-ovl-lower
+middir=$BASE_TEST_DIR/$seq-ovl-mid
+lowerdir=$BASE_TEST_DIR/$seq-ovl-lower
 rm -rf $middir
 rm -rf $lowerdir
 mkdir $middir

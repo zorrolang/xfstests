@@ -36,7 +36,7 @@ _scratch_mkfs
 # hole area in the file, this test at least requires double disk
 # space of the sum of above test files' size.
 
-_require_fs_space $OVL_BASE_SCRATCH_MNT $((((4) + (4096) + (10 * 1024) \
+_require_fs_space $BASE_SCRATCH_MNT $((((4) + (4096) + (10 * 1024) \
 		 + (100 * 1024) + (10 * (1 + 2048) * 12 / 2)) * 2))
 
 do_cmd()
@@ -45,8 +45,8 @@ do_cmd()
 	eval $@ >>$seqres.full
 }
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
 testfile="copyup_sparse_test"
 
 # Create a small completely empty hole file(4K).

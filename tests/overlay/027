@@ -36,7 +36,7 @@ _require_chattr i
 _scratch_mkfs
 
 # Preparing immutable file
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
 mkdir -p $upperdir
 touch $upperdir/foo
 $CHATTR_PROG +i $upperdir/foo

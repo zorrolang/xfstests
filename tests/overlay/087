@@ -36,8 +36,8 @@ _require_scratch_nocheck
 _require_scratch_shutdown_and_syncfs
 _require_metadata_journaling
 
-[ "$OVL_BASE_FSTYP" == "xfs" ] || \
-	_notrun "base fs $OVL_BASE_FSTYP has unknown behavior with syncfs after shutdown"
+[ "$BASE_FSTYP" == "xfs" ] || \
+	_notrun "base fs $BASE_FSTYP has unknown behavior with syncfs after shutdown"
 
 # Reuse the fs formatted when we checked for the shutdown ioctl, and don't
 # bother checking the filesystem afterwards since we never wrote anything.

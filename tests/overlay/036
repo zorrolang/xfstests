@@ -50,12 +50,12 @@ _require_scratch_feature index
 _scratch_mkfs
 
 # Create multiple lowerdirs, upperdirs and workdirs
-lowerdir=$OVL_BASE_SCRATCH_MNT/lower
-lowerdir2=$OVL_BASE_SCRATCH_MNT/lower2
-upperdir=$OVL_BASE_SCRATCH_MNT/upper
-upperdir2=$OVL_BASE_SCRATCH_MNT/upper2
-workdir=$OVL_BASE_SCRATCH_MNT/workdir
-workdir2=$OVL_BASE_SCRATCH_MNT/workdir2
+lowerdir=$BASE_SCRATCH_MNT/lower
+lowerdir2=$BASE_SCRATCH_MNT/lower2
+upperdir=$BASE_SCRATCH_MNT/upper
+upperdir2=$BASE_SCRATCH_MNT/upper2
+workdir=$BASE_SCRATCH_MNT/workdir
+workdir2=$BASE_SCRATCH_MNT/workdir2
 mkdir -p $lowerdir $lowerdir2 $upperdir $upperdir2 $workdir $workdir2
 
 # Mount overlay with lowerdir, upperdir, workdir

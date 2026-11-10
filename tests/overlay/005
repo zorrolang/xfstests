@@ -31,37 +31,37 @@ _cleanup()
 # them explicity after test.
 _require_scratch_nocheck
 _require_loop
-[ "$OVL_BASE_FSTYP" = "xfs" ] || _notrun "The underlying fs should be xfs"
+[ "$BASE_FSTYP" = "xfs" ] || _notrun "The underlying fs should be xfs"
 
 # Remove all files from previous tests
 _scratch_mkfs
 
 # setup loop images fs for overlayfs
-lower_img=${OVL_BASE_SCRATCH_MNT}/${seq}.$$.img
+lower_img=${BASE_SCRATCH_MNT}/${seq}.$$.img
 $XFS_IO_PROG -f -c "truncate 120m" $lower_img >>$seqres.full 2>&1
 fs_loop_dev=`_create_loop_device $lower_img`
 $MKFS_XFS_PROG -f -n ftype=1 $fs_loop_dev >>$seqres.full 2>&1
 
 # only 20m for upper dir
-upper_img=${OVL_BASE_SCRATCH_MNT}/$$.${seq}.img
+upper_img=${BASE_SCRATCH_MNT}/$$.${seq}.img
 $XFS_IO_PROG -f -c "truncate 20m" $upper_img >>$seqres.full 2>&1
 upper_loop_dev=`_create_loop_device $upper_img`
 $MKFS_XFS_PROG -f -n ftype=1 $upper_loop_dev >>$seqres.full 2>&1
 
 # mount underlying xfs
-mkdir -p ${OVL_BASE_SCRATCH_MNT}/lowermnt
-mkdir -p ${OVL_BASE_SCRATCH_MNT}/uppermnt
-_mount $fs_loop_dev ${OVL_BASE_SCRATCH_MNT}/lowermnt
-_mount $upper_loop_dev ${OVL_BASE_SCRATCH_MNT}/uppermnt
+mkdir -p ${BASE_SCRATCH_MNT}/lowermnt
+mkdir -p ${BASE_SCRATCH_MNT}/uppermnt
+_mount $fs_loop_dev ${BASE_SCRATCH_MNT}/lowermnt
+_mount $upper_loop_dev ${BASE_SCRATCH_MNT}/uppermnt
 
 # prepare dirs
-mkdir -p ${OVL_BASE_SCRATCH_MNT}/lowermnt/lower
-mkdir -p ${OVL_BASE_SCRATCH_MNT}/uppermnt/upper
-mkdir -p ${OVL_BASE_SCRATCH_MNT}/uppermnt/work
+mkdir -p ${BASE_SCRATCH_MNT}/lowermnt/lower
+mkdir -p ${BASE_SCRATCH_MNT}/uppermnt/upper
+mkdir -p ${BASE_SCRATCH_MNT}/uppermnt/work
 
-lowerd=${OVL_BASE_SCRATCH_MNT}/lowermnt/lower
-upperd=${OVL_BASE_SCRATCH_MNT}/uppermnt/upper
-workd=${OVL_BASE_SCRATCH_MNT}/uppermnt/work
+lowerd=${BASE_SCRATCH_MNT}/lowermnt/lower
+upperd=${BASE_SCRATCH_MNT}/uppermnt/upper
+workd=${BASE_SCRATCH_MNT}/uppermnt/work
 
 # Create test file in lower dir, with too big a size for
 # upper dir to copy up.
@@ -82,8 +82,8 @@ $UMOUNT_PROG $SCRATCH_MNT
 _overlay_check_scratch_dirs $lowerd $upperd $workd
 
 # unmount undelying xfs, this tiggers panic if memleak happens
-$UMOUNT_PROG ${OVL_BASE_SCRATCH_MNT}/uppermnt
-$UMOUNT_PROG ${OVL_BASE_SCRATCH_MNT}/lowermnt
+$UMOUNT_PROG ${BASE_SCRATCH_MNT}/uppermnt
+$UMOUNT_PROG ${BASE_SCRATCH_MNT}/lowermnt
 
 # success, all done
 echo "Silence is golden"

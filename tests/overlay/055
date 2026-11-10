@@ -57,11 +57,11 @@ _require_scratch_nocheck
 _require_scratch_overlay_features index nfs_export redirect_dir
 
 # Lower is on test partition
-lower=$OVL_BASE_TEST_DIR/$OVL_LOWER-$seq
+lower=$BASE_TEST_DIR/$OVL_LOWER-$seq
 # Upper/work are on scratch partition
-middle=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-upper=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-work=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+middle=$BASE_SCRATCH_MNT/$OVL_LOWER
+upper=$BASE_SCRATCH_MNT/$OVL_UPPER
+work=$BASE_SCRATCH_MNT/$OVL_WORK
 
 NUMFILES=1
 

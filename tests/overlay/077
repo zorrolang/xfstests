@@ -42,8 +42,8 @@ _scratch_mkfs
 # Create test area with a merge dir, a "former" merge dir,
 # a pure upper dir and impure upper dir. For each case, overlayfs
 # readdir cache is used a bit differently.
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
 
 mkdir -p $lowerdir/merge $lowerdir/former $upperdir/pure $upperdir/impure
 # Lower files in merge dir are listed first

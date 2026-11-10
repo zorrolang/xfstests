@@ -40,14 +40,14 @@ _require_scratch_nocheck
 _scratch_mkfs
 
 # create test directorys and whiteout
-lowerdir1=$OVL_BASE_SCRATCH_MNT/lower1
-lowerdir2=$OVL_BASE_SCRATCH_MNT/lower2
-upperdir=$OVL_BASE_SCRATCH_MNT/upper
-workdir=$OVL_BASE_SCRATCH_MNT/workdir
+lowerdir1=$BASE_SCRATCH_MNT/lower1
+lowerdir2=$BASE_SCRATCH_MNT/lower2
+upperdir=$BASE_SCRATCH_MNT/upper
+workdir=$BASE_SCRATCH_MNT/workdir
 # When overlay inode index feature is enabled, a workdir cannot be reused
 # with a different upperdir. workdir1 in this test is used as the workdir
 # when lowerdir1 is used as the upperdir.
-workdir1=$OVL_BASE_SCRATCH_MNT/workdir1
+workdir1=$BASE_SCRATCH_MNT/workdir1
 testfile1=a
 testfile2=b
 mkdir -p $lowerdir1 $lowerdir2 $upperdir $workdir $workdir1

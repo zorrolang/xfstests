@@ -41,9 +41,9 @@ _require_xfs_io_command "syncfs"
 _require_scratch
 _require_scratch_shutdown
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-workdir=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+workdir=$BASE_SCRATCH_MNT/$OVL_WORK
 lowertestfile=$lowerdir/testfile
 uppertestfile=$upperdir/testfile
 testfile=$SCRATCH_MNT/testfile

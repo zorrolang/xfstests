@@ -24,8 +24,8 @@ testfile=$TEST_DIR/009.$$
 if [ "$FSTYP" = "ext4" ]; then
 	_ext4_disable_extent_zeroout
 fi
-if [ "$FSTYP" = "overlay" -a "$OVL_BASE_FSTYP" = "ext4" ]; then
-	_ext4_disable_extent_zeroout "$OVL_BASE_TEST_DEV"
+if [ "$FSTYP" = "overlay" -a "$BASE_FSTYP" = "ext4" ]; then
+	_ext4_disable_extent_zeroout "$BASE_TEST_DEV"
 fi
 
 # Standard zero range tests

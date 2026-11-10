@@ -26,9 +26,9 @@ _require_scratch
 # which implies that whiteout sharing is supported
 _require_scratch_overlay_features index
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-workdir=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+workdir=$BASE_SCRATCH_MNT/$OVL_WORK
 
 # Make some testing files in lowerdir.
 # Argument:

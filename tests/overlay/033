@@ -93,8 +93,8 @@ test_hardlinks()
 	find $workdir/index -mindepth 1 -type c -o -print
 }
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-workdir=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
+workdir=$BASE_SCRATCH_MNT/$OVL_WORK
 
 # Remove all files from previous tests
 _scratch_mkfs

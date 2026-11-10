@@ -53,8 +53,8 @@ test_file_handles()
 _scratch_mkfs
 
 # All lower layers are on scratch partition
-lower=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-lower2=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER.2
+lower=$BASE_SCRATCH_MNT/$OVL_LOWER
+lower2=$BASE_SCRATCH_MNT/$OVL_LOWER.2
 lowertestdir=$lower2/testdir
 
 create_test_files $lowertestdir

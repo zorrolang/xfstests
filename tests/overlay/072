@@ -30,7 +30,7 @@ _fixed_by_kernel_commit 83552eacdfc0 "ovl: fix WARN_ON nlink drop to zero"
 
 _require_scratch
 
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
 
 # Remove all files from previous tests
 _scratch_mkfs

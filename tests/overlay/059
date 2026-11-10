@@ -45,8 +45,8 @@ _require_scratch_feature redirect_dir
 # remove all files from previous runs
 _scratch_mkfs
 
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 
 # Create copied up file with origin xattr
 create_origin_ref ref1

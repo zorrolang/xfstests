@@ -56,7 +56,7 @@ function check_ino_nlink()
 	done
 }
 
-lowerdir=$OVL_BASE_TEST_DIR/$seq-ovl-lower
+lowerdir=$BASE_TEST_DIR/$seq-ovl-lower
 rm -rf $lowerdir
 mkdir $lowerdir
 
@@ -66,8 +66,8 @@ ln $lowerdir/foo $lowerdir/bar
 
 _scratch_mkfs >>$seqres.full 2>&1
 
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-workdir=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+workdir=$BASE_SCRATCH_MNT/$OVL_WORK
 
 # Enable overlay index feature to prevent breaking hardlinks on copy up.
 # Enabling xino in this test requires that base filesystem inode numbers will

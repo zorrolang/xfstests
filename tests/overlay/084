@@ -15,7 +15,7 @@ _cleanup()
 {
 	cd /
 	# Unmount nested mounts if things fail
-	$UMOUNT_PROG $OVL_BASE_SCRATCH_MNT/nested  2>/dev/null
+	$UMOUNT_PROG $BASE_SCRATCH_MNT/nested  2>/dev/null
 	rm -rf $tmp
 }
 
@@ -36,11 +36,11 @@ _require_scratch_overlay_xattr_escapes
 # remove all files from previous tests
 _scratch_mkfs
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/lower
-middir=$OVL_BASE_SCRATCH_MNT/mid
-upperdir=$OVL_BASE_SCRATCH_MNT/upper
-workdir=$OVL_BASE_SCRATCH_MNT/workdir
-nesteddir=$OVL_BASE_SCRATCH_MNT/nested
+lowerdir=$BASE_SCRATCH_MNT/lower
+middir=$BASE_SCRATCH_MNT/mid
+upperdir=$BASE_SCRATCH_MNT/upper
+workdir=$BASE_SCRATCH_MNT/workdir
+nesteddir=$BASE_SCRATCH_MNT/nested
 
 umount_overlay()
 {
@@ -138,7 +138,7 @@ test_xwhiteout()
 
 	_scratch_mkfs
 
-	do_test_xwhiteout $prefix $OVL_BASE_SCRATCH_MNT
+	do_test_xwhiteout $prefix $BASE_SCRATCH_MNT
 }
 
 test_xwhiteout trusted

@@ -21,7 +21,7 @@ _require_scratch_overlay_features metacopy
 _scratch_mkfs
 
 # Create test file
-lowerdir=${OVL_BASE_SCRATCH_MNT}/${OVL_LOWER}
+lowerdir=${BASE_SCRATCH_MNT}/${OVL_LOWER}
 echo "This is lower1" >> ${lowerdir}/file1
 echo "This is lower2" >> ${lowerdir}/file2
 

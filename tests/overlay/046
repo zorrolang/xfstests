@@ -96,10 +96,10 @@ check_whiteout()
 }
 
 # Create test directories
-lowerdir=$OVL_BASE_SCRATCH_MNT/lower
-lowerdir2=$OVL_BASE_SCRATCH_MNT/lower2
-upperdir=$OVL_BASE_SCRATCH_MNT/upper
-workdir=$OVL_BASE_SCRATCH_MNT/workdir
+lowerdir=$BASE_SCRATCH_MNT/lower
+lowerdir2=$BASE_SCRATCH_MNT/lower2
+upperdir=$BASE_SCRATCH_MNT/upper
+workdir=$BASE_SCRATCH_MNT/workdir
 
 make_test_dirs()
 {

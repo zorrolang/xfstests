@@ -32,7 +32,7 @@ _require_scratch_feature redirect_dir
 _scratch_mkfs >>$seqres.full 2>&1
 
 # Create our test files.
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 mkdir -p $lowerdir
 mkdir $lowerdir/dir
 touch $lowerdir/file

@@ -32,10 +32,10 @@ _require_chattr i
 _scratch_mkfs
 
 # Create multiple lowerdirs and upperdir, workdir
-lowerdir1=$OVL_BASE_SCRATCH_MNT/lower1
-lowerdir2=$OVL_BASE_SCRATCH_MNT/lower2
-upperdir=$OVL_BASE_SCRATCH_MNT/upper
-workdir=$OVL_BASE_SCRATCH_MNT/workdir
+lowerdir1=$BASE_SCRATCH_MNT/lower1
+lowerdir2=$BASE_SCRATCH_MNT/lower2
+upperdir=$BASE_SCRATCH_MNT/upper
+workdir=$BASE_SCRATCH_MNT/workdir
 mkdir -p $lowerdir1 $lowerdir2 $upperdir $workdir
 
 # Mount overlay with lower layers only.

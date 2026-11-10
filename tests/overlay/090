@@ -29,12 +29,12 @@ _require_scratch_overlay_redirect_followdata
 _require_scratch_overlay_features redirect_dir metacopy
 _require_scratch_overlay_lowerdata_layers
 
-data=$OVL_BASE_SCRATCH_MNT/data
-l1=$OVL_BASE_SCRATCH_MNT/lower1
-l2=$OVL_BASE_SCRATCH_MNT/lower2
-l3=$OVL_BASE_SCRATCH_MNT/lower3
-upper=$OVL_BASE_SCRATCH_MNT/upper
-work=$OVL_BASE_SCRATCH_MNT/work
+data=$BASE_SCRATCH_MNT/data
+l1=$BASE_SCRATCH_MNT/lower1
+l2=$BASE_SCRATCH_MNT/lower2
+l3=$BASE_SCRATCH_MNT/lower3
+upper=$BASE_SCRATCH_MNT/upper
+work=$BASE_SCRATCH_MNT/work
 layers="$l3:$l2:$l1::$data"
 
 # Make a metacopy file <file> with the redirect <redirect>, for both
@@ -64,7 +64,7 @@ check()
 	_overlay_scratch_mount_dirs "$layers" $upper $work -o $opts
 	case $opts in
 	*userxattr*|*redirect_dir=*)
-		_fs_options $OVL_BASE_SCRATCH_MNT | grep -o redirect_dir=followdata
+		_fs_options $BASE_SCRATCH_MNT | grep -o redirect_dir=followdata
 		;;
 	esac
 	for f; do

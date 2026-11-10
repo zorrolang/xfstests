@@ -20,9 +20,9 @@ _require_scratch_overlay_features uuid
 _scratch_mkfs >>$seqres.full 2>&1
 
 # Create overlay layer with pre-packaged merge dir
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-workdir=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+workdir=$BASE_SCRATCH_MNT/$OVL_WORK
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 mkdir -p $upperdir/test_dir
 mkdir -p $lowerdir/test_dir
 test_dir=$SCRATCH_MNT/test_dir/

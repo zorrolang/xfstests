@@ -23,7 +23,7 @@ _require_scratch_feature index
 _scratch_mkfs >>$seqres.full 2>&1
 
 # Create 2 hardlinked files in lower
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 mkdir -p $lowerdir
 echo "zero" >> $lowerdir/foo
 ln $lowerdir/foo $lowerdir/bar

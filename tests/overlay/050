@@ -28,9 +28,9 @@ _require_test_program "open_by_handle"
 _require_scratch_overlay_features index nfs_export
 
 # All overlay dirs are on scratch partition
-lower=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-upper=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-work=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+lower=$BASE_SCRATCH_MNT/$OVL_LOWER
+upper=$BASE_SCRATCH_MNT/$OVL_UPPER
+work=$BASE_SCRATCH_MNT/$OVL_WORK
 
 NUMFILES=1
 

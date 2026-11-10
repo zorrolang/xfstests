@@ -49,7 +49,7 @@ _require_scratch_feature index
 _scratch_mkfs
 
 # Create multiple lowerdirs, upperdirs and workdirs
-basedir=$OVL_BASE_SCRATCH_MNT
+basedir=$BASE_SCRATCH_MNT
 lowerdir=$basedir/lower
 upperdir=$basedir/upper
 workdir=$basedir/workdir

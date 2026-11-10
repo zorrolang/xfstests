@@ -24,8 +24,8 @@ _require_test_program "t_dir_type"
 _scratch_mkfs >>$seqres.full 2>&1
 
 # Create our test files.
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 mkdir -p $lowerdir
 
 mkdir -p $lowerdir/test_dir/pure_lower_dir/subdir
@@ -141,10 +141,10 @@ _scratch_mkfs
 OVL_LOWER0=${OVL_LOWER}0
 OVL_LOWER1=${OVL_LOWER}1
 
-middir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER0
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER1
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-workdir=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+middir=$BASE_SCRATCH_MNT/$OVL_LOWER0
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER1
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+workdir=$BASE_SCRATCH_MNT/$OVL_WORK
 
 mkdir -p $middir
 mkdir -p $lowerdir

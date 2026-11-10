@@ -22,7 +22,7 @@ _require_test_program "t_dir_type"
 
 _scratch_mkfs >>$seqres.full 2>&1
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 mkdir -p $lowerdir
 touch $lowerdir/foo $lowerdir/bar
 

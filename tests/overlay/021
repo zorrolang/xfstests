@@ -19,13 +19,13 @@ _scratch_mkfs
 
 # overlay copy_up doesn't deal with sparse file well, holes will be filled by
 # zeros, so for the worst case of hitting all the copy up bomb files, we need
-# (64*(16+32+64+128)M) free space on $OVL_BASE_SCRATCH_MNT.
+# (64*(16+32+64+128)M) free space on $BASE_SCRATCH_MNT.
 # However, triggering more than a total of 16 copy up bombs would require
 # really fast data copy (clone up doesn't take up space at all), so let's be
 # conservative and reserve space for 16 data copy ups per directory.
-_require_fs_space $OVL_BASE_SCRATCH_MNT $((16*(16+32+64+128)*1024))
+_require_fs_space $BASE_SCRATCH_MNT $((16*(16+32+64+128)*1024))
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 mkdir -p $lowerdir
 
 testdir=arena

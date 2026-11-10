@@ -34,7 +34,7 @@ _require_attrs
 _require_chown
 _require_mknod
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 
 create_lower()
 {
@@ -51,7 +51,7 @@ create_lower()
 
 	# These were not written through the overlay, so it does not have to
 	# sync them.
-	$XFS_IO_PROG -c "syncfs" $OVL_BASE_SCRATCH_MNT
+	$XFS_IO_PROG -c "syncfs" $BASE_SCRATCH_MNT
 }
 
 # Creating a file and copying it up are modifications.  overlayfs remembers them
@@ -180,7 +180,7 @@ do_test()
 		# Only the overlay, the base filesystem stays mounted
 		_unmount $SCRATCH_MNT
 		_scratch_shutdown | tee -a $seqres.full
-		_unmount $OVL_BASE_SCRATCH_MNT
+		_unmount $BASE_SCRATCH_MNT
 	fi
 
 	_scratch_mount -o noatime,$opts

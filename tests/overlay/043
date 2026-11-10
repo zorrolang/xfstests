@@ -35,7 +35,7 @@ _require_test_program "t_dir_type"
 _require_scratch_feature redirect_dir
 _require_scratch_overlay_features xino
 
-lowerdir=$OVL_BASE_TEST_DIR/$seq-ovl-lower
+lowerdir=$BASE_TEST_DIR/$seq-ovl-lower
 rm -rf $lowerdir
 mkdir $lowerdir
 
@@ -50,8 +50,8 @@ $here/src/af_unix $lowerdir/socket
 
 _scratch_mkfs >>$seqres.full 2>&1
 
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-workdir=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+workdir=$BASE_SCRATCH_MNT/$OVL_WORK
 
 # Enable redirect_dir for renaming a merge directory.
 # Enabling xino in this test requires that base filesystem inode numbers will

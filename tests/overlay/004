@@ -20,8 +20,8 @@ _require_user
 _scratch_mkfs
 
 # Create test file in lower dir
-lowerdir=${OVL_BASE_SCRATCH_MNT}/${OVL_LOWER}
-upperdir=${OVL_BASE_SCRATCH_MNT}/${OVL_UPPER}
+lowerdir=${BASE_SCRATCH_MNT}/${OVL_LOWER}
+upperdir=${BASE_SCRATCH_MNT}/${OVL_UPPER}
 mkdir -p $lowerdir
 touch ${lowerdir}/attr_file1
 chmod 000 ${lowerdir}/attr_file1

@@ -22,12 +22,12 @@ _require_scratch_overlay_lowerdir_add_layers
 _scratch_mkfs
 
 # Create lowerdirs with special characters
-lowerdir_spaces="$OVL_BASE_SCRATCH_MNT/lower1 with  spaces"
-lowerdir_colons="$OVL_BASE_SCRATCH_MNT/lower2:with::colons"
-lowerdir_colons_esc="$OVL_BASE_SCRATCH_MNT/lower2\:with\:\:colons"
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
-workdir=$OVL_BASE_SCRATCH_MNT/$OVL_WORK
+lowerdir_spaces="$BASE_SCRATCH_MNT/lower1 with  spaces"
+lowerdir_colons="$BASE_SCRATCH_MNT/lower2:with::colons"
+lowerdir_colons_esc="$BASE_SCRATCH_MNT/lower2\:with\:\:colons"
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
+workdir=$BASE_SCRATCH_MNT/$OVL_WORK
 mkdir -p "$lowerdir_spaces" "$lowerdir_colons"
 
 # _overlay_mount_* helpers do not handle lowerdir+,datadir+, so execute mount directly.

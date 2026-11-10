@@ -43,12 +43,12 @@ _require_test_program "open_by_handle"
 _require_scratch_overlay_features index nfs_export redirect_dir
 
 # Lower dir of nested overlay is the scratch overlay mount at SCRATCH_MNT
-upper2=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER.2
-work2=$OVL_BASE_SCRATCH_MNT/$OVL_WORK.2
-mnt2=$OVL_BASE_SCRATCH_MNT/$OVL_MNT.2
+upper2=$BASE_SCRATCH_MNT/$OVL_UPPER.2
+work2=$BASE_SCRATCH_MNT/$OVL_WORK.2
+mnt2=$BASE_SCRATCH_MNT/$OVL_MNT.2
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER/lowertestdir
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER/uppertestdir
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER/lowertestdir
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER/uppertestdir
 lowertestdir=$mnt2/lowertestdir
 uppertestdir=$mnt2/uppertestdir
 NUMFILES=1

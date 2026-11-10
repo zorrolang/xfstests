@@ -258,12 +258,12 @@ prepare_midlayer()
 }
 
 # Create test directories
-datadir=$OVL_BASE_SCRATCH_MNT/data
-datadir2=$OVL_BASE_SCRATCH_MNT/data2
-lowerdir=$OVL_BASE_SCRATCH_MNT/lower
-upperdir=$OVL_BASE_SCRATCH_MNT/upper
-workdir=$OVL_BASE_SCRATCH_MNT/workdir
-workdir2=$OVL_BASE_SCRATCH_MNT/workdir2
+datadir=$BASE_SCRATCH_MNT/data
+datadir2=$BASE_SCRATCH_MNT/data2
+lowerdir=$BASE_SCRATCH_MNT/lower
+upperdir=$BASE_SCRATCH_MNT/upper
+workdir=$BASE_SCRATCH_MNT/workdir
+workdir2=$BASE_SCRATCH_MNT/workdir2
 
 echo -e "\n== Check no follow to lowerdata layer without redirect =="
 prepare_midlayer

@@ -23,7 +23,7 @@ _require_chattr A
 _scratch_mkfs
 
 # prepare lower test dir with NOATIME flag
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 mkdir -p $lowerdir/testdir
 $CHATTR_PROG +A $lowerdir/testdir >> $seqres.full 2>&1 ||
 	echo "failed to set No_Atime flag on $lowerdir/testdir"
@@ -50,7 +50,7 @@ after=$(stat -c %x $lowerdir/testdir/lnk)
 echo "symlink atime after readlink: $after" >> $seqres.full 2>&1
 
 [ "$before" == "$after" ] || \
-	_notrun "base fs $OVL_BASE_FSTYP does not inherit No_Atime flag on symlink"
+	_notrun "base fs $BASE_FSTYP does not inherit No_Atime flag on symlink"
 
 # mounting overlay
 _scratch_mount

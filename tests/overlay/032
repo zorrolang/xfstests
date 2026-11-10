@@ -26,13 +26,13 @@ _scratch_mkfs
 
 # overlay copy_up doesn't deal with sparse file well, holes will be filled by
 # zeros, so if both hardlinks are broken on copy up, we need (2*1G) free space
-# on $OVL_BASE_SCRATCH_MNT.
-_require_fs_space $OVL_BASE_SCRATCH_MNT $((1024*1024*2))
+# on $BASE_SCRATCH_MNT.
+_require_fs_space $BASE_SCRATCH_MNT $((1024*1024*2))
 
 # Create a large file in lower with 2 hardlinks.
 # Make the file have non zero blocks, so copy up won't be able to do
 # a naive sparse file copy up optimization.
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 mkdir -p $lowerdir
 $XFS_IO_PROG -fc "pwrite 1g 4k" $lowerdir/zero >> $seqres.full
 ln $lowerdir/zero $lowerdir/one

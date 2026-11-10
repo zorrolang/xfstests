@@ -25,7 +25,7 @@ _require_unshare
 # Remove all files from previous tests
 _scratch_mkfs
 
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
 mkdir -p $lowerdir/dir
 
 _scratch_mount

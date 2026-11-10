@@ -16,8 +16,8 @@
 _begin_fstest auto quick perms
 
 timmutable=$here/src/t_immutable
-lowerdir=$OVL_BASE_SCRATCH_MNT/$OVL_LOWER
-upperdir=$OVL_BASE_SCRATCH_MNT/$OVL_UPPER
+lowerdir=$BASE_SCRATCH_MNT/$OVL_LOWER
+upperdir=$BASE_SCRATCH_MNT/$OVL_UPPER
 
 # Override the default cleanup function.
 _cleanup()
