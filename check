@@ -403,14 +403,13 @@ parse_check_args()
 	while [ $# -gt 0 ]; do
 		case "$1" in
 		--fs)
-			if [ "$2" == "overlay" ];then
-				[ "$FSTYP" == overlay ] || \
-					export BASE_FSTYP="$FSTYP"
-				FSTYP=overlay
-				export OVERLAY=true
-			else
-				FSTYP="$2"
-			fi
+			# Save the requested fs type.  It is re-applied after each
+			# config section is parsed (see _upper_config_override in
+			# common/config), so that when testing an upper fs, the
+			# fs type of the parsed section becomes the base fs type.
+			export FSTYP_REQUESTED="$2"
+			[ "$FSTYP" == "$2" ] || export BASE_FSTYP="$FSTYP"
+			FSTYP="$2"
 			shift
 			;;
 		--udiff)
