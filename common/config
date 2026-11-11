@@ -835,13 +835,19 @@ _upper_config_override()
 {
 	local mode
 
-	# When the user requested an upper fs via --fs, the fs  type of the
-	# parsed config section becomes the base fs type.
+	# Derive BASE_FSTYP for an upper fs requested via --fs.  This is the
+	# single place that derives BASE_FSTYP from FSTYP: the fs type of the
+	# parsed config (section) becomes the base fs type.
 	if [ -n "$FSTYP_REQUESTED" ] && _is_upper_fs "$FSTYP_REQUESTED" && \
 	   [ "$FSTYP" != "$FSTYP_REQUESTED" ]; then
 		export BASE_FSTYP="$FSTYP"
 		export FSTYP="$FSTYP_REQUESTED"
 	fi
+
+	# Fallback: probe TEST_DEV if nothing else provided BASE_FSTYP
+	# (e.g. single-section config without an explicit FSTYP).
+	[ -z "$BASE_FSTYP" ] && _is_upper_fs && [ -b "$TEST_DEV" ] && \
+		export BASE_FSTYP=$(blkid -c /dev/null -s TYPE -o value "$TEST_DEV")
 
 	mode=`_base_fs_mode`
 	if [ "$mode" == "invalid" ]; then

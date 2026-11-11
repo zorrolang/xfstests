@@ -408,7 +408,6 @@ parse_check_args()
 			# common/config), so that when testing an upper fs, the
 			# fs type of the parsed section becomes the base fs type.
 			export FSTYP_REQUESTED="$2"
-			[ "$FSTYP" == "$2" ] || export BASE_FSTYP="$FSTYP"
 			FSTYP="$2"
 			shift
 			;;
