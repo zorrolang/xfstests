@@ -882,6 +882,11 @@ _upper_config_restore()
 		_upper_config_dispatch restore $mode
 		;;
 	esac
+
+	# The restore above consumed the BASE_* vars.  Clear them so the
+	# next config section does not see stale values.
+	unset BASE_FSTYP BASE_TEST_DEV BASE_TEST_DIR BASE_SCRATCH_DEV \
+	      BASE_SCRATCH_MNT BASE_MOUNT_OPTIONS
 }
 
 # On check --fs overlay, for the non multi section config case, this
