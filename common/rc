@@ -4404,16 +4404,16 @@ _has_metadata_journaling()
 		fi
 		;;
 	overlay)
-		# metadata journaling check is based on base filesystem configurations
-		# and  because --fs overlay option saves those configurations to BASE_*,
-		# adding restore/override the configurations before/after the check.
-		if [ ! -z $BASE_FSTYP -a $BASE_FSTYP != "overlay" ]; then
+		# The metadata journaling check is based on the base fs
+		# configuration: restore it for the check and override it
+		# back afterwards.
+		if [ -n "$BASE_FSTYP" ] && [ "$BASE_FSTYP" != "overlay" ]; then
 			local ret
 
-			_overlay_config_restore
+			_upper_config_restore
 			_has_metadata_journaling
 			ret=$?
-			_overlay_config_override
+			_upper_config_override
 			return $ret
 		else
 			echo "No metadata journaling support for legacy overlay setup"
