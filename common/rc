@@ -573,13 +573,15 @@ _scratch_cycle_mount()
         _scratch_remount "$opts"
         return
         ;;
-    overlay)
-        if [ "$BASE_FSTYP" = tmpfs ]; then
-            _unmount $SCRATCH_MNT
-            unmounted=true
-        fi
-        ;;
     esac
+
+    # With a tmpfs base fs, _scratch_unmount would unmount the base fs
+    # itself and destroy its contents, so unmount only the upper fs and
+    # remount it on top of the still mounted tmpfs base fs.
+    if _is_base_fs_managed && [ "$BASE_FSTYP" = tmpfs ]; then
+        _unmount $SCRATCH_MNT
+        unmounted=true
+    fi
 
     if test -n "$opts"; then
 	opts="-o $opts"
@@ -747,13 +749,13 @@ _test_cycle_mount()
     tmpfs)
         return
         ;;
-    overlay)
-        if [ "$BASE_FSTYP" = tmpfs ]; then
-            _unmount $TEST_DIR
-            unmounted=true
-        fi
-        ;;
     esac
+
+    # Same tmpfs base fs special case as in _scratch_cycle_mount()
+    if _is_base_fs_managed && [ "$BASE_FSTYP" = tmpfs ]; then
+        _unmount $TEST_DIR
+        unmounted=true
+    fi
 
     [ "$unmounted" = true ] || _test_unmount
     _test_mount
