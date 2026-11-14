@@ -974,22 +974,20 @@ _mkfs_dev()
 # remove all files in $SCRATCH_MNT, useful when testing on NFS/AFS/CIFS
 _scratch_cleanup_files()
 {
-	case $FSTYP in
-	overlay)
+	if _is_base_fs_managed; then
 		# Avoid rm -rf /* if we messed up
 		[ -n "$BASE_SCRATCH_MNT" ] || return 1
 		_overlay_base_scratch_mount || return 1
 		rm -rf $BASE_SCRATCH_MNT/* || return 1
 		_overlay_mkdirs $BASE_SCRATCH_MNT
 		# leave base fs mouted so tests can setup lower/upper dir files
-		;;
-	*)
-		[ -n "$SCRATCH_MNT" ] || return 1
-		_scratch_mount
-		rm -rf $SCRATCH_MNT/*
-		_scratch_unmount
-		;;
-	esac
+		return
+	fi
+
+	[ -n "$SCRATCH_MNT" ] || return 1
+	_scratch_mount
+	rm -rf $SCRATCH_MNT/*
+	_scratch_unmount
 }
 
 _scratch_mkfs()
@@ -2001,6 +1999,17 @@ _check_mounted_on()
 # finishes the test with the filesystem in a corrupt state
 _require_scratch_nocheck()
 {
+	if _is_upper_fs; then
+		if [ -z "$BASE_SCRATCH_MNT" -o ! -d "$BASE_SCRATCH_MNT" ]; then
+			_notrun "this test requires a valid \$BASE_SCRATCH_MNT as $FSTYP base dir"
+		fi
+		# if $SCRATCH_MNT is derived from $BASE_SCRATCH_MNT then
+		# don't check $SCRATCH_MNT dir here because base fs may not be mounted
+		# and we will create the mount point anyway on _overlay_mount
+		if [ "$SCRATCH_MNT" != "$BASE_SCRATCH_MNT/$OVL_MNT" -a ! -d "$SCRATCH_MNT" ]; then
+			_notrun "this test requires a valid \$SCRATCH_MNT"
+		fi
+	else
     case "$FSTYP" in
 	glusterfs)
 		echo $SCRATCH_DEV | grep -E -q ":/?" > /dev/null 2>&1
@@ -2066,17 +2075,6 @@ _require_scratch_nocheck()
 		     _notrun "this test requires a valid \$SCRATCH_MNT"
 		fi
 		;;
-	overlay)
-		if [ -z "$BASE_SCRATCH_MNT" -o ! -d "$BASE_SCRATCH_MNT" ]; then
-			_notrun "this test requires a valid \$BASE_SCRATCH_MNT as ovl base dir"
-		fi
-		# if $SCRATCH_MNT is derived from $BASE_SCRATCH_MNT then
-		# don't check $SCRATCH_MNT dir here because base fs may not be mounted
-		# and we will create the mount point anyway on _overlay_mount
-		if [ "$SCRATCH_MNT" != "$BASE_SCRATCH_MNT/$OVL_MNT" -a ! -d "$SCRATCH_MNT" ]; then
-			_notrun "this test requires a valid \$SCRATCH_MNT"
-		fi
-		;;
 	tmpfs)
 		if [ -z "$SCRATCH_DEV" -o ! -d "$SCRATCH_MNT" ];
 		then
@@ -2107,6 +2105,7 @@ _require_scratch_nocheck()
 		fi
 		 ;;
     esac
+	fi
 
     _check_mounted_on SCRATCH_DEV $SCRATCH_DEV SCRATCH_MNT $SCRATCH_MNT
     local err=$?
@@ -2226,6 +2225,14 @@ _require_test_delalloc()
 #
 _require_test()
 {
+	if _is_upper_fs; then
+		if [ -z "$BASE_TEST_DIR" -o ! -d "$BASE_TEST_DIR" ]; then
+			_notrun "this test requires a valid \$BASE_TEST_DIR as $FSTYP base dir"
+		fi
+		if [ ! -d "$TEST_DIR" ]; then
+			_notrun "this test requires a valid \$TEST_DIR"
+		fi
+	else
     case "$FSTYP" in
 	glusterfs)
 		echo $TEST_DEV | grep -E -q ":/?" > /dev/null 2>&1
@@ -2293,14 +2300,6 @@ _require_test()
 			_notrun "this test requires a valid \$TEST_DIR"
 		fi
 		;;
-	overlay)
-		if [ -z "$BASE_TEST_DIR" -o ! -d "$BASE_TEST_DIR" ]; then
-			_notrun "this test requires a valid \$TEST_DIR as ovl base dir"
-		fi
-		if [ ! -d "$TEST_DIR" ]; then
-			_notrun "this test requires a valid \$TEST_DIR"
-		fi
-		;;
 	tmpfs)
 		if [ -z "$TEST_DEV" -o ! -d "$TEST_DIR" ];
 		then
@@ -2331,6 +2330,7 @@ _require_test()
 		fi
 		 ;;
     esac
+	fi
 
     _check_mounted_on TEST_DEV $TEST_DEV TEST_DIR $TEST_DIR
     local err=$?
