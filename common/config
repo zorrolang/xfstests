@@ -753,6 +753,26 @@ _is_base_fs_managed()
 	[ "$(_base_fs_mode)" == "modern" ]
 }
 
+# The managed mode label alone does not guarantee that fstests itself
+# mounts the base fs: with legacy dir sources the override points the
+# base layer at foreign mounts, which fstests must not operate on
+# (e.g. shut down).  These check that the base fs is backed by a real
+# device.
+_is_base_fs_owned()
+{
+	_is_base_fs_managed && { [ -n "$BASE_TEST_DEV" ] || [ -n "$BASE_SCRATCH_DEV" ]; }
+}
+
+_is_base_test_owned()
+{
+	_is_base_fs_managed && [ -n "$BASE_TEST_DEV" ]
+}
+
+_is_base_scratch_owned()
+{
+	_is_base_fs_managed && [ -n "$BASE_SCRATCH_DEV" ]
+}
+
 # The per-fs config override dispatch table, keyed by the base fs
 # mode.
 #
