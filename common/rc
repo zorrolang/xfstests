@@ -1566,7 +1566,7 @@ _repair_scratch_fs()
 	local dev=$SCRATCH_DEV
 	local fstyp=$FSTYP
 	local fsopts=
-	if [ $FSTYP = "overlay" -a -n "$BASE_SCRATCH_DEV" ]; then
+	if _is_base_scratch_owned; then
 		_repair_overlay_scratch_fs
 		# Fall through to repair base fs
 		dev=$BASE_SCRATCH_DEV
@@ -2795,6 +2795,11 @@ _filesystem_timestamp_range()
 	s64max=$(((1<<63)-1))
 	s64min=$((1<<63))
 
+	if _is_upper_fs "$fstyp" && _is_base_test_owned; then
+		_filesystem_timestamp_range $BASE_TEST_DEV $BASE_FSTYP
+		return
+	fi
+
 	case $fstyp in
 	ext2)
 		echo "$s32min $s32max"
@@ -2815,13 +2820,6 @@ _filesystem_timestamp_range()
 		;;
 	btrfs)
 		echo "$s64min $s64max"
-		;;
-	overlay)
-		if [ ! -z $BASE_FSTYP -a $BASE_FSTYP != "overlay" ]; then
-			_filesystem_timestamp_range $BASE_TEST_DEV $BASE_FSTYP
-		else
-			echo "-1 -1"
-		fi
 		;;
 	ocfs2)
 		echo "$s64min $s64max"
@@ -3417,6 +3415,11 @@ _fstyp_has_non_default_seek_data_hole()
 		local fstyp=$1
 	fi
 
+	if _is_upper_fs "$fstyp" && _is_base_test_owned; then
+		_fstyp_has_non_default_seek_data_hole $BASE_FSTYP
+		return
+	fi
+
 	case "$fstyp" in
 	btrfs|ext4|xfs|cifs|f2fs|gfs2|ocfs2|tmpfs)
 		return 0
@@ -3427,15 +3430,6 @@ _fstyp_has_non_default_seek_data_hole()
 		local nfsvers=$( _nfs_version "$TEST_DIR" )
 		[ "$nfsvers" = "4.2" ]
 		return $?
-		;;
-	overlay)
-		if [ ! -z $BASE_FSTYP -a $BASE_FSTYP != "overlay" ]; then
-			_fstyp_has_non_default_seek_data_hole $BASE_FSTYP
-			return $?
-		else
-			# Assume that base fs has default behavior
-			return 1
-		fi
 		;;
 	*)
 		# by default fstyp has default SEEK_HOLE behavior;
@@ -4364,8 +4358,18 @@ _has_metadata_journaling()
 		local dev=$1
 	fi
 
+	if _is_base_test_owned; then
+		local ret
+
+		_upper_config_restore
+		_has_metadata_journaling
+		ret=$?
+		_upper_config_override
+		return $ret
+	fi
+
 	case "$FSTYP" in
-	ext2|vfat|msdos|udf|exfat|tmpfs|hfs|hfsplus)
+	ext2|vfat|msdos|udf|exfat|tmpfs|hfs|hfsplus|overlay)
 		echo "$FSTYP does not support metadata journaling"
 		return 1
 		;;
@@ -4379,23 +4383,6 @@ _has_metadata_journaling()
 		# ext4 might not load a journal
 		if _normalize_mount_options "$MOUNT_OPTIONS" | grep -qw "noload"; then
 			echo "mount option \"noload\" not allowed in this test"
-			return 1
-		fi
-		;;
-	overlay)
-		# The metadata journaling check is based on the base fs
-		# configuration: restore it for the check and override it
-		# back afterwards.
-		if [ -n "$BASE_FSTYP" ] && [ "$BASE_FSTYP" != "overlay" ]; then
-			local ret
-
-			_upper_config_restore
-			_has_metadata_journaling
-			ret=$?
-			_upper_config_override
-			return $ret
-		else
-			echo "No metadata journaling support for legacy overlay setup"
 			return 1
 		fi
 		;;
