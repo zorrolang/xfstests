@@ -69,6 +69,24 @@ _overlay_mount()
 	local mnt=$2
 	shift 2
 
+	# In managed base fs mode the overlay dirs live on the base fs
+	# mount: never mount the overlay without the base fs being
+	# mounted, otherwise the dirs land on whatever filesystem is
+	# underneath (e.g. the root fs).
+	if _is_base_fs_managed; then
+		local devname dev mntname
+
+		case "$dir" in
+		"$BASE_TEST_DIR")
+			devname=BASE_TEST_DEV; dev=$BASE_TEST_DEV; mntname=BASE_TEST_DIR
+			;;
+		"$BASE_SCRATCH_MNT")
+			devname=BASE_SCRATCH_DEV; dev=$BASE_SCRATCH_DEV; mntname=BASE_SCRATCH_MNT
+			;;
+		esac
+		[ -z "$dev" ] || _check_mounted_on $devname $dev $mntname $dir || return 1
+	fi
+
 	_supports_filetype $dir || _notrun "upper fs needs to support d_type"
 
 	_overlay_mkdirs $dir
