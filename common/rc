@@ -2000,14 +2000,27 @@ _check_mounted_on()
 _require_scratch_nocheck()
 {
 	if _is_upper_fs; then
-		if [ -z "$BASE_SCRATCH_MNT" -o ! -d "$BASE_SCRATCH_MNT" ]; then
-			_notrun "this test requires a valid \$BASE_SCRATCH_MNT as $FSTYP base dir"
-		fi
-		# if $SCRATCH_MNT is derived from $BASE_SCRATCH_MNT then
-		# don't check $SCRATCH_MNT dir here because base fs may not be mounted
-		# and we will create the mount point anyway on mount
-		if [ "$SCRATCH_MNT" != "$(_upper_scratch_mnt)" -a ! -d "$SCRATCH_MNT" ]; then
-			_notrun "this test requires a valid \$SCRATCH_MNT"
+		if [ "$(_base_fs_mode)" = legacy ] && [ "$FSTYP" = nfs ]; then
+			# legacy nfs: SCRATCH_DEV is a user provided
+			# server:/export URL
+			echo $SCRATCH_DEV | grep -q ":/" > /dev/null 2>&1
+			if [ -z "$SCRATCH_DEV" -o "$?" != "0" ]; then
+				_notrun "this test requires a valid \$SCRATCH_DEV"
+			fi
+			if [ ! -d "$SCRATCH_MNT" ]; then
+				_notrun "this test requires a valid \$SCRATCH_MNT"
+			fi
+		else
+			if [ -z "$BASE_SCRATCH_MNT" -o ! -d "$BASE_SCRATCH_MNT" ]; then
+				_notrun "this test requires a valid \$BASE_SCRATCH_MNT as $FSTYP base dir"
+			fi
+			# if $SCRATCH_MNT is derived from $BASE_SCRATCH_MNT then
+			# don't check $SCRATCH_MNT dir here because base fs may not be mounted
+			# and we will create the mount point anyway on mount
+			if [ "$SCRATCH_MNT" != "$(_upper_scratch_mnt)" -a \
+			     ! -d "$SCRATCH_MNT" ]; then
+				_notrun "this test requires a valid \$SCRATCH_MNT"
+			fi
 		fi
 	else
     case "$FSTYP" in
@@ -2022,15 +2035,6 @@ _require_scratch_nocheck()
 		;;
 	9p|fuse|virtiofs)
 		if [ -z "$SCRATCH_DEV" ]; then
-			_notrun "this test requires a valid \$SCRATCH_DEV"
-		fi
-		if [ ! -d "$SCRATCH_MNT" ]; then
-			_notrun "this test requires a valid \$SCRATCH_MNT"
-		fi
-		;;
-	nfs*)
-		echo $SCRATCH_DEV | grep -q ":/" > /dev/null 2>&1
-		if [ -z "$SCRATCH_DEV" -o "$?" != "0" ]; then
 			_notrun "this test requires a valid \$SCRATCH_DEV"
 		fi
 		if [ ! -d "$SCRATCH_MNT" ]; then
@@ -2226,11 +2230,22 @@ _require_test_delalloc()
 _require_test()
 {
 	if _is_upper_fs; then
-		if [ -z "$BASE_TEST_DIR" -o ! -d "$BASE_TEST_DIR" ]; then
-			_notrun "this test requires a valid \$BASE_TEST_DIR as $FSTYP base dir"
-		fi
-		if [ ! -d "$TEST_DIR" ]; then
-			_notrun "this test requires a valid \$TEST_DIR"
+		if [ "$(_base_fs_mode)" = legacy ] && [ "$FSTYP" = nfs ]; then
+			# legacy nfs: TEST_DEV is a user provided server:/export URL
+			echo $TEST_DEV | grep -q ":/" > /dev/null 2>&1
+			if [ -z "$TEST_DEV" -o "$?" != "0" ]; then
+				_notrun "this test requires a valid \$TEST_DEV"
+			fi
+			if [ ! -d "$TEST_DIR" ]; then
+				_notrun "this test requires a valid \$TEST_DIR"
+			fi
+		else
+			if [ -z "$BASE_TEST_DIR" -o ! -d "$BASE_TEST_DIR" ]; then
+				_notrun "this test requires a valid \$BASE_TEST_DIR as $FSTYP base dir"
+			fi
+			if [ ! -d "$TEST_DIR" ]; then
+				_notrun "this test requires a valid \$TEST_DIR"
+			fi
 		fi
 	else
     case "$FSTYP" in
@@ -2245,15 +2260,6 @@ _require_test()
 		;;
 	9p|fuse|virtiofs)
 		if [ -z "$TEST_DEV" ]; then
-			_notrun "this test requires a valid \$TEST_DEV"
-		fi
-		if [ ! -d "$TEST_DIR" ]; then
-			_notrun "this test requires a valid \$TEST_DIR"
-		fi
-		;;
-	nfs*)
-		echo $TEST_DEV | grep -q ":/" > /dev/null 2>&1
-		if [ -z "$TEST_DEV" -o "$?" != "0" ]; then
 			_notrun "this test requires a valid \$TEST_DEV"
 		fi
 		if [ ! -d "$TEST_DIR" ]; then

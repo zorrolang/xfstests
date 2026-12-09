@@ -76,6 +76,12 @@ export OVL_MNT="ovl-mnt"
 # By default unionmount-testsuite is expected under src
 export UNIONMOUNT_TESTSUITE=${UNIONMOUNT_TESTSUITE:=$here/src/unionmount-testsuite}
 
+# some constants for nfs setup
+export NFS_MNT="nfs-mnt"
+export NFS_EXPORT="nfs-export"
+# The nfs server exporting the base fs dirs, localhost for now
+export NFS_SERVER="localhost"
+
 # From e2fsprogs/e2fsck/e2fsck.h:
 # Exit code used by fsck-type programs
 export FSCK_OK=0
@@ -118,6 +124,9 @@ export MOUNT_PROG="$(type -P mount)"
 
 export UMOUNT_PROG="$(type -P umount)"
 [ "$UMOUNT_PROG" = "" ] && _fatal "umount not found"
+
+export EXPORTFS_PROG="$(type -P exportfs)"
+export SYSTEMCTL_PROG="$(type -P systemctl)"
 
 export FSSTRESS_PROG="$here/ltp/fsstress"
 [ ! -x $FSSTRESS_PROG ] && _fatal "fsstress not found or executable"
@@ -701,7 +710,7 @@ _is_upper_fs()
 	local fstyp=${1:-$FSTYP}
 
 	case "$fstyp" in
-	overlay)
+	overlay|nfs)
 		return 0
 		;;
 	*)
@@ -782,6 +791,9 @@ _upper_mnt_name()
 	overlay)
 		echo $OVL_MNT
 		;;
+	nfs)
+		echo $NFS_MNT
+		;;
 	esac
 }
 
@@ -812,6 +824,13 @@ _upper_config_dispatch()
 				_overlay_config_override
 			else
 				_overlay_config_restore
+			fi
+			;;
+		nfs)
+			if [ "$op" == "override" ]; then
+				_nfs_config_override
+			else
+				_nfs_config_restore
 			fi
 			;;
 		esac
@@ -854,7 +873,7 @@ _base_fs_mode_supported()
 		;;
 	modern)
 		case "$FSTYP" in
-		overlay)
+		overlay|nfs)
 			return 0
 			;;
 		esac
@@ -1005,6 +1024,110 @@ _overlay_config_override()
 
 _overlay_config_restore()
 {
+	[ -z "$BASE_TEST_DEV" ] || export TEST_DEV=$BASE_TEST_DEV
+	[ -z "$BASE_TEST_DIR" ] || export TEST_DIR=$BASE_TEST_DIR
+	[ -z "$BASE_SCRATCH_DEV" ] || export SCRATCH_DEV=$BASE_SCRATCH_DEV
+	[ -z "$BASE_SCRATCH_MNT" ] || export SCRATCH_MNT=$BASE_SCRATCH_MNT
+	[ -z "$BASE_MOUNT_OPTIONS" ] || export MOUNT_OPTIONS=$BASE_MOUNT_OPTIONS
+}
+
+# Return success if the current system can control services via
+# systemctl, for now the only supported way to control the local
+# nfs server.
+_has_systemctl()
+{
+	if [ -n "$SYSTEMCTL_PROG" ] && [ -d /run/systemd/system ]; then
+		return 0
+	fi
+
+	# Methods for systems without systemd can be added here
+	return 1
+}
+
+# Echo the unit name of the local nfs server service, probing common
+# service names across distributions.  Echo nothing if none is found.
+_get_nfs_service_name()
+{
+	local service
+
+	_has_systemctl || return 1
+	for service in nfs-server nfs-kernel-server nfsd; do
+		[ "$($SYSTEMCTL_PROG show -p LoadState --value $service 2> /dev/null)" = loaded ] || continue
+		echo $service
+		return 0
+	done
+	return 1
+}
+
+# On check --fs nfs, for the non multi section config case, this
+# function is called on every test, before init_rc().
+# When SCRATCH/TEST_* vars are defined in config file, config file
+# is sourced on every test and this function overrides the vars
+# every time.
+# When SCRATCH/TEST_* vars are defined in environment and not
+# in config file, this function is called after vars have already
+# been overridden in the previous test.
+# In that case, TEST_DEV is a server:/export URL and not a
+# blockdev/chardev and the function will return without overriding
+# the SCRATCH/TEST_* vars.
+_nfs_config_override()
+{
+	# There are 2 options for configuring nfs tests:
+	#
+	# 1. (legacy) SCRATCH/TEST_DEV point to server:/export URLs of a
+	#    user provided nfs server.  In this case, the vars are used
+	#    as-is.
+	#
+	# 2. SCRATCH/TEST_DEV point to the base fs partitions.  In this
+	#    case, the new BASE_SCRATCH/TEST_DEV/MNT vars are set to the
+	#    values of the configured base fs and SCRATCH/TEST_DEV vars
+	#    are set to the nfs export and mount dirs inside base fs
+	#    mounts.
+	[ -b "$TEST_DEV" ] || [ -c "$TEST_DEV" ] || return 0
+
+	# A managed base fs is exported by the local nfs server
+	[ -n "$EXPORTFS_PROG" ] || \
+		_fatal "nfs support requires exportfs (install nfs-utils)"
+	_has_systemctl || _fatal "nfs support requires systemd"
+	local NFS_SERVICE_NAME
+	NFS_SERVICE_NAME=$(_get_nfs_service_name) || \
+		_fatal "no nfs server service found (tried nfs-server, nfs-kernel-server, nfsd)"
+	$SYSTEMCTL_PROG is-active --quiet $NFS_SERVICE_NAME || \
+		_fatal "nfs service $NFS_SERVICE_NAME is not running"
+
+	# Store original base fs vars
+	export BASE_TEST_DEV="$TEST_DEV"
+	export BASE_TEST_DIR="$TEST_DIR"
+	# If config does not set MOUNT_OPTIONS, its value may be
+	# leftover from previous _nfs_config_override, so don't use that
+	# value for base fs mount
+	[ "$MOUNT_OPTIONS" != "$NFS_MOUNT_OPTIONS" ] || unset MOUNT_OPTIONS
+	export BASE_MOUNT_OPTIONS="$MOUNT_OPTIONS"
+
+	# Set TEST vars to nfs export and mount dirs inside base fs
+	export TEST_DEV="$NFS_SERVER:$BASE_TEST_DIR/$NFS_EXPORT"
+	export TEST_DIR="$(_upper_test_dir)"
+	export MOUNT_OPTIONS="$NFS_MOUNT_OPTIONS"
+
+	[ -b "$SCRATCH_DEV" ] || [ -c "$SCRATCH_DEV" ] || return 0
+
+	# Store original base fs vars
+	export BASE_SCRATCH_DEV="$SCRATCH_DEV"
+	export BASE_SCRATCH_MNT="$SCRATCH_MNT"
+
+	# Set SCRATCH vars to nfs export and mount dirs inside base fs
+	export SCRATCH_DEV="$NFS_SERVER:$BASE_SCRATCH_MNT/$NFS_EXPORT"
+	export SCRATCH_MNT="$(_upper_scratch_mnt)"
+}
+
+_nfs_config_restore()
+{
+	# Remove the nfs exports created for the base fs mounts
+	[ -z "$BASE_TEST_DIR" ] || \
+		$EXPORTFS_PROG -u "$NFS_SERVER:$BASE_TEST_DIR/$NFS_EXPORT" 2> /dev/null
+	[ -z "$BASE_SCRATCH_MNT" ] || \
+		$EXPORTFS_PROG -u "$NFS_SERVER:$BASE_SCRATCH_MNT/$NFS_EXPORT" 2> /dev/null
+
 	[ -z "$BASE_TEST_DEV" ] || export TEST_DEV=$BASE_TEST_DEV
 	[ -z "$BASE_TEST_DIR" ] || export TEST_DIR=$BASE_TEST_DIR
 	[ -z "$BASE_SCRATCH_DEV" ] || export SCRATCH_DEV=$BASE_SCRATCH_DEV
