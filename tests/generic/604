@@ -27,8 +27,9 @@ for i in $(seq 0 500); do
 done
 # Delay the mount attempt by a small amount in the hope that the mount() call
 # will try to lock s_umount /after/ umount has already taken it.
-_scratch_unmount &
-sleep 0.01s ; _scratch_mount
+_scratch_unmount_shallow &
+sleep 0.01s
+_try_scratch_mount_shallow || _fail "shallow mount failed"
 wait
 
 echo "Silence is golden"
