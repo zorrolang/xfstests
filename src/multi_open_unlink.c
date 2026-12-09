@@ -28,7 +28,7 @@
 void
 usage(char *prog)
 {
-	fprintf(stderr, "Usage: %s [-e num-eas] [-f path_prefix] [-F] [-n num_files] [-s sleep_time] [-S] [-v ea-valuesize] \n", prog);
+	fprintf(stderr, "Usage: %s [-e num-eas] [-f path_prefix] [-F] [-n num_files] [-s sleep_time] [-S] [-v ea-valuesize] [-V] \n", prog);
 	exit(1);
 }
 
@@ -46,8 +46,9 @@ main(int argc, char *argv[])
 	int i,j,c;
 	int fsync_files = 0;
 	int sync_fs = 0;
+	int verbose = 0;
 
-	while ((c = getopt(argc, argv, "e:f:Fn:s:Sv:")) != EOF) {
+	while ((c = getopt(argc, argv, "e:f:Fn:s:Sv:V")) != EOF) {
 		switch (c) {
 			case 'e':   /* create eas */
 				num_eas = atoi(optarg);
@@ -69,6 +70,9 @@ main(int argc, char *argv[])
 				break;
 			case 'v':  /* value size on eas */
 				value_size = atoi(optarg);
+				break;
+			case 'V':   /* print progress info */
+				verbose = 1;
 				break;
 			case '?':
 				usage(prog);
@@ -133,7 +137,13 @@ main(int argc, char *argv[])
 		}
 	}
 
+	if (verbose) {
+		printf("created and unlinked %d files, sleeping ...\n", num_files);
+		fflush(stdout);
+	}
 	sleep(sleep_time);
+	if (verbose)
+		printf("test completed.\n");
 
 	return 0;
 }

@@ -32,12 +32,22 @@ function create_dirty_orphans() {
 	delay=100
 
 	echo "open and unlink $num_files files with EAs"
-	$here/src/multi_open_unlink -f $SCRATCH_MNT/test_file \
-		-n $num_files -s $delay -e $num_eas -v $ea_val_size &
+	echo > $tmp.out
+	$here/src/multi_open_unlink -V -f $SCRATCH_MNT/test_file \
+		-n $num_files -s $delay -e $num_eas -v $ea_val_size \
+		> $tmp.out &
 	pid=$!
 
-	# time to create and unlink all the files
-	sleep 3
+	# Allow enough time for multi_open_unlink to set up the test environment
+	# (slower setups may take a while). Break out of the loop and proceed
+	# with the test as soon as file creation and unlinking complete.
+	for ((i = 0; i < 3600; i++)); do
+		grep -q "created and unlinked" $tmp.out && break
+		kill -0 $pid 2>/dev/null || break
+		sleep 1
+	done
+	grep -q "created and unlinked" $tmp.out || \
+		_fail "multi_open_unlink did not finish creating files"
 
 	echo "godown"
 	_scratch_shutdown -v -f >> $seqres.full
