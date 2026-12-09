@@ -461,6 +461,9 @@ _try_scratch_mount()
 	if [ "$FSTYP" == "overlay" ]; then
 		_overlay_scratch_mount $*
 		return $?
+	elif [ "$FSTYP" == "nfs" ]; then
+		_nfs_scratch_mount $*
+		return $?
 	fi
 	_mount -t $FSTYP$FUSE_SUBTYP `_scratch_mount_options $*`
 	mount_ret=$?
@@ -536,6 +539,9 @@ _scratch_unmount()
 	case "$FSTYP" in
 	overlay)
 		_overlay_scratch_unmount
+		;;
+	nfs)
+		_nfs_scratch_unmount
 		;;
 	btrfs)
 		_unmount $SCRATCH_MNT
@@ -706,6 +712,9 @@ _test_mount()
     elif [ "$FSTYP" == "overlay" ]; then
         _overlay_test_mount $*
         return $?
+    elif [ "$FSTYP" == "nfs" ]; then
+        _nfs_test_mount $*
+        return $?
     fi
 
     _test_options mount
@@ -721,6 +730,8 @@ _test_unmount()
 {
 	if [ "$FSTYP" == "overlay" ]; then
 		_overlay_test_unmount
+	elif [ "$FSTYP" == "nfs" ]; then
+		_nfs_test_unmount
 	else
 		_unmount $TEST_DEV
 	fi
@@ -855,8 +866,24 @@ _metadump_dev() {
 _test_mkfs()
 {
     case $FSTYP in
-    nfs*)
-	# do nothing for nfs
+    nfs)
+	# a managed base fs needs to be recreated on the base fs device,
+	# a legacy user provided nfs server needs nothing
+	if _is_base_fs_managed; then
+		local fstyp=$FSTYP dev=$TEST_DEV ret
+
+		# unmount the nfs mount and its base fs, if any
+		_nfs_test_unmount
+		# mkfs the base fs with its own config vars, without the
+		# config restore side effects on upper fs state
+		FSTYP=$BASE_FSTYP
+		TEST_DEV=$BASE_TEST_DEV
+		_test_mkfs $*
+		ret=$?
+		FSTYP=$fstyp
+		TEST_DEV=$dev
+		[ $ret -eq 0 ] || return $ret
+	fi
 	;;
     afs*)
 	# do nothing for afs
@@ -977,9 +1004,16 @@ _scratch_cleanup_files()
 	if _is_base_fs_managed; then
 		# Avoid rm -rf /* if we messed up
 		[ -n "$BASE_SCRATCH_MNT" ] || return 1
-		_overlay_base_scratch_mount || return 1
-		rm -rf $BASE_SCRATCH_MNT/* || return 1
-		_overlay_mkdirs $BASE_SCRATCH_MNT
+		case "$FSTYP" in
+		overlay)
+			_overlay_base_scratch_mount || return 1
+			rm -rf $BASE_SCRATCH_MNT/* || return 1
+			_overlay_mkdirs $BASE_SCRATCH_MNT
+			;;
+		nfs)
+			_nfs_scratch_mkfs || return 1
+			;;
+		esac
 		# leave base fs mouted so tests can setup lower/upper dir files
 		return
 	fi
@@ -1567,11 +1601,19 @@ _repair_scratch_fs()
 	local fstyp=$FSTYP
 	local fsopts=
 	if _is_base_scratch_owned; then
-		_repair_overlay_scratch_fs
+		case "$FSTYP" in
+		overlay)
+			_repair_overlay_scratch_fs
+			_unmount $BASE_SCRATCH_MNT
+			;;
+		nfs)
+			# unmount the nfs mount and its base fs
+			_nfs_scratch_unmount
+			;;
+		esac
 		# Fall through to repair base fs
 		dev=$BASE_SCRATCH_DEV
 		fstyp=$BASE_FSTYP
-		_unmount $BASE_SCRATCH_MNT
 	fi
 	if [[ "$FSTYP" =~ ext[234]$ ]]; then
 		fsopts="-f"
@@ -2801,7 +2843,7 @@ _filesystem_timestamp_range()
 	s64max=$(((1<<63)-1))
 	s64min=$((1<<63))
 
-	if _is_upper_fs "$fstyp" && _is_base_test_owned; then
+	if [ "$fstyp" = overlay ] && _is_base_test_owned; then
 		_filesystem_timestamp_range $BASE_TEST_DEV $BASE_FSTYP
 		return
 	fi
@@ -3421,7 +3463,7 @@ _fstyp_has_non_default_seek_data_hole()
 		local fstyp=$1
 	fi
 
-	if _is_upper_fs "$fstyp" && _is_base_test_owned; then
+	if [ "$fstyp" = overlay ] && _is_base_test_owned; then
 		_fstyp_has_non_default_seek_data_hole $BASE_FSTYP
 		return
 	fi
@@ -4365,12 +4407,18 @@ _has_metadata_journaling()
 	fi
 
 	if _is_base_test_owned; then
-		local ret
-
-		_upper_config_restore
+		local ret fstyp=$FSTYP dev=$TEST_DEV mopts=$MOUNT_OPTIONS
+		# Evaluate the base fs with its own config vars, without
+		# running the full config restore (which has side effects
+		# on upper fs state, e.g. removes nfs exports).
+		FSTYP=$BASE_FSTYP
+		TEST_DEV=$BASE_TEST_DEV
+		MOUNT_OPTIONS=$BASE_MOUNT_OPTIONS
 		_has_metadata_journaling
 		ret=$?
-		_upper_config_override
+		FSTYP=$fstyp
+		TEST_DEV=$dev
+		MOUNT_OPTIONS=$mopts
 		return $ret
 	fi
 
