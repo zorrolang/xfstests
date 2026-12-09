@@ -773,6 +773,28 @@ _is_base_scratch_owned()
 	_is_base_fs_managed && [ -n "$BASE_SCRATCH_DEV" ]
 }
 
+# The upper fs mount point dirs live inside the base fs mounts.
+# Derive them from the current upper fs, so that consumers do not
+# need to know each upper fs's mount dir name.
+_upper_mnt_name()
+{
+	case "$FSTYP" in
+	overlay)
+		echo $OVL_MNT
+		;;
+	esac
+}
+
+_upper_test_dir()
+{
+	echo "$BASE_TEST_DIR/$(_upper_mnt_name)"
+}
+
+_upper_scratch_mnt()
+{
+	echo "$BASE_SCRATCH_MNT/$(_upper_mnt_name)"
+}
+
 # The per-fs config override dispatch table, keyed by the base fs
 # mode.
 #
@@ -962,7 +984,7 @@ _overlay_config_override()
 
 	# Set TEST vars to overlay base and mount dirs inside base fs
 	export TEST_DEV="$BASE_TEST_DIR"
-	export TEST_DIR="$BASE_TEST_DIR/$OVL_MNT"
+	export TEST_DIR="$(_upper_test_dir)"
 	export MOUNT_OPTIONS="$OVERLAY_MOUNT_OPTIONS"
 
 	[ -b "$SCRATCH_DEV" ] || [ -c "$SCRATCH_DEV" ] || [ "$BASE_FSTYP" == tmpfs ] || return 0
@@ -973,7 +995,7 @@ _overlay_config_override()
 
 	# Set SCRATCH vars to overlay base and mount dirs inside base fs
 	export SCRATCH_DEV="$BASE_SCRATCH_MNT"
-	export SCRATCH_MNT="$BASE_SCRATCH_MNT/$OVL_MNT"
+	export SCRATCH_MNT="$(_upper_scratch_mnt)"
 
 	# Set fsck options, use default if user not set directly.
 	export FSCK_OPTIONS="$OVERLAY_FSCK_OPTIONS"

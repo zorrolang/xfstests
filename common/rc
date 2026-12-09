@@ -2005,8 +2005,8 @@ _require_scratch_nocheck()
 		fi
 		# if $SCRATCH_MNT is derived from $BASE_SCRATCH_MNT then
 		# don't check $SCRATCH_MNT dir here because base fs may not be mounted
-		# and we will create the mount point anyway on _overlay_mount
-		if [ "$SCRATCH_MNT" != "$BASE_SCRATCH_MNT/$OVL_MNT" -a ! -d "$SCRATCH_MNT" ]; then
+		# and we will create the mount point anyway on mount
+		if [ "$SCRATCH_MNT" != "$(_upper_scratch_mnt)" -a ! -d "$SCRATCH_MNT" ]; then
 			_notrun "this test requires a valid \$SCRATCH_MNT"
 		fi
 	else
