@@ -1,6 +1,204 @@
 #
 # NFS specific common functions.
 #
+# In managed base fs mode (see _nfs_config_override in common/config)
+# the base fs mount dirs are exported by the local nfs server and the
+# nfs mounts live inside the base fs mounts:
+#
+#   BASE_TEST_DIR=/mnt/test            (base fs mount)
+#   TEST_DEV      = localhost:/mnt/test/nfs-export
+#   TEST_DIR      = /mnt/test/nfs-mnt
+#
+# The base fs is mounted and unmounted together with the nfs mount,
+# in the same way overlayfs handles its base fs mounts.
+
+# Options for exporting the base fs dirs on the local nfs server
+export NFS_EXPORT_OPTIONS=${NFS_EXPORT_OPTIONS:="rw,no_root_squash,insecure"}
+
+if [ -n "$BASE_FSTYP" ];then
+	_source_specific_fs $BASE_FSTYP
+fi
+
+# helper function to do the actual nfs mount operation.
+# Given a base fs dir, export it on the local nfs server and mount
+# the export on the given mnt.
+_nfs_mount()
+{
+	local export_dir=$1
+	local mnt=$2
+	shift 2
+
+	# In managed base fs mode the export dir lives on the base fs
+	# mount: never mount the nfs export without the base fs being
+	# mounted, otherwise the dir lands on whatever filesystem is
+	# underneath (e.g. the root fs) and the nfs server would serve
+	# that instead of the base fs.
+	if _is_base_fs_managed; then
+		local devname dev mntname base_mnt
+
+		case "$export_dir" in
+		"$BASE_TEST_DIR"/*)
+			devname=BASE_TEST_DEV; dev=$BASE_TEST_DEV
+			mntname=BASE_TEST_DIR; base_mnt=$BASE_TEST_DIR
+			;;
+		"$BASE_SCRATCH_MNT"/*)
+			devname=BASE_SCRATCH_DEV; dev=$BASE_SCRATCH_DEV
+			mntname=BASE_SCRATCH_MNT; base_mnt=$BASE_SCRATCH_MNT
+			;;
+		esac
+		[ -z "$dev" ] || \
+			_check_mounted_on $devname $dev $mntname $base_mnt || return 1
+	fi
+
+	mkdir -p $export_dir $mnt
+
+	# Re-export is a no-op if the dir is already exported, so it is
+	# safe to call on every mount.
+	$EXPORTFS_PROG -o $NFS_EXPORT_OPTIONS "$NFS_SERVER:$export_dir" || return 1
+	_mount -t $FSTYP `_common_dev_mount_options $*` "$NFS_SERVER:$export_dir" $mnt
+}
+
+_nfs_base_mount()
+{
+	local devname=$1
+	local mntname=$2
+	local dev=$3
+	local mnt=$4
+	shift 4
+
+	if [ -z "$dev" -o -z "$mnt" ] || \
+		_check_mounted_on $devname $dev $mntname $mnt; then
+		_idmapped_mount $dev $mnt
+		# no base fs or already mounted
+		return 0
+	elif [ $? -ne 1 ]; then
+		# base fs mounted but not on mount point
+		return 1
+	fi
+
+	if [ $BASE_FSTYP ]; then
+		_mount -t $BASE_FSTYP $* $dev $mnt
+	else
+		_mount $* $dev $mnt
+	fi
+
+	_idmapped_mount $dev $mnt
+}
+
+_nfs_base_test_mount()
+{
+	_nfs_base_mount BASE_TEST_DEV BASE_TEST_DIR \
+			"$BASE_TEST_DEV" "$BASE_TEST_DIR" \
+			$BASE_MOUNT_OPTIONS $SELINUX_MOUNT_OPTIONS
+}
+
+_nfs_test_mount()
+{
+	if _is_base_fs_managed; then
+		_nfs_base_test_mount && \
+			_nfs_mount $BASE_TEST_DIR/$NFS_EXPORT $TEST_DIR $*
+	else
+		# legacy: mount the user provided server:/export URL directly
+		_mount -t $FSTYP `_common_dev_mount_options $*` $TEST_DEV $TEST_DIR
+	fi
+}
+
+_nfs_base_scratch_mount()
+{
+	_nfs_base_mount BASE_SCRATCH_DEV BASE_SCRATCH_MNT \
+			"$BASE_SCRATCH_DEV" "$BASE_SCRATCH_MNT" \
+			$BASE_MOUNT_OPTIONS $SELINUX_MOUNT_OPTIONS
+}
+
+_nfs_scratch_mount()
+{
+	if _is_base_fs_managed; then
+		_nfs_base_scratch_mount && \
+			_nfs_mount $BASE_SCRATCH_MNT/$NFS_EXPORT $SCRATCH_MNT $*
+	else
+		# legacy: mount the user provided server:/export URL directly
+		_mount -t $FSTYP `_common_dev_mount_options $*` $SCRATCH_DEV $SCRATCH_MNT
+	fi
+}
+
+# Reformat the base scratch fs, mount it and recreate the nfs export
+# dir.  Leaves the base fs mounted for tests to setup files.
+_nfs_scratch_mkfs()
+{
+	local fstyp=$FSTYP dev=$SCRATCH_DEV mnt=$SCRATCH_MNT ret
+
+	# unmount the nfs mount and its base fs, if any
+	_nfs_scratch_unmount
+
+	# mkfs the base scratch fs with its own config vars, without
+	# the config restore side effects on upper fs state
+	FSTYP=$BASE_FSTYP
+	SCRATCH_DEV=$BASE_SCRATCH_DEV
+	SCRATCH_MNT=$BASE_SCRATCH_MNT
+	_scratch_mkfs
+	ret=$?
+	FSTYP=$fstyp
+	SCRATCH_DEV=$dev
+	SCRATCH_MNT=$mnt
+	[ $ret -eq 0 ] || return $ret
+
+	_nfs_base_scratch_mount || return 1
+	rm -rf $BASE_SCRATCH_MNT/$NFS_EXPORT/* || return 1
+	mkdir -p $BASE_SCRATCH_MNT/$NFS_EXPORT || return 1
+}
+
+# Check that a dir is a mount point, without filtering by fs type
+# (_is_dir_mountpoint filters by $FSTYP, which cannot match the actual
+# nfs mount type, e.g. nfs4).
+_nfs_is_mounted()
+{
+	findmnt -rncv -o TARGET "$1" | head -1 | grep -q .
+}
+
+_nfs_base_unmount()
+{
+	local dev=$1
+	local mnt=$2
+	local i
+
+	[ -n "$dev" -a -n "$mnt" ] || return 0
+	_nfs_is_mounted $mnt || return 0
+
+	# nfsd may hold a reference on the exported filesystem until its
+	# file cache is laundered after the last close (default 8s, the
+	# timing varies), retry until then
+	for ((i = 0; i < 60; i++)); do
+		_unmount $mnt > /dev/null 2>&1 && return 0
+		sleep 0.5
+	done
+
+	# still mounted: real failure, report it
+	_unmount $mnt
+}
+
+_nfs_test_unmount()
+{
+	_nfs_is_mounted $TEST_DIR && _unmount $TEST_DIR
+	if _is_base_fs_managed; then
+		# nfsd holds a reference on the exported filesystem until
+		# the export is removed, so the base fs cannot be unmounted
+		# while the export is still registered
+		$EXPORTFS_PROG -u "$NFS_SERVER:$BASE_TEST_DIR/$NFS_EXPORT" 2> /dev/null
+		_nfs_base_unmount "$BASE_TEST_DEV" "$BASE_TEST_DIR"
+	fi
+}
+
+_nfs_scratch_unmount()
+{
+	_nfs_is_mounted $SCRATCH_MNT && _unmount $SCRATCH_MNT
+	if _is_base_fs_managed; then
+		# nfsd holds a reference on the exported filesystem until
+		# the export is removed, so the base fs cannot be unmounted
+		# while the export is still registered
+		$EXPORTFS_PROG -u "$NFS_SERVER:$BASE_SCRATCH_MNT/$NFS_EXPORT" 2> /dev/null
+		_nfs_base_unmount "$BASE_SCRATCH_DEV" "$BASE_SCRATCH_MNT"
+	fi
+}
 
 # given an NFS export and a NFS version number, return 0 if
 # the mounted NFS is the given version. e.g.
