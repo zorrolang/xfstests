@@ -456,13 +456,27 @@ _supports_filetype()
 # mount scratch device with given options but don't check mount status
 _try_scratch_mount()
 {
-	local mount_ret
-
 	if [ "$FSTYP" == "overlay" ]; then
 		_overlay_scratch_mount $*
 		return $?
 	elif [ "$FSTYP" == "nfs" ]; then
 		_nfs_scratch_mount $*
+		return $?
+	fi
+	_try_scratch_mount_shallow $*
+}
+
+# Mount the upper scratch fs without managing the base fs
+# underneath.
+_try_scratch_mount_shallow()
+{
+	local mount_ret
+
+	if [ "$FSTYP" == "overlay" ]; then
+		_overlay_mount $BASE_SCRATCH_MNT $SCRATCH_MNT $*
+		return $?
+	elif [ "$FSTYP" == "nfs" ]; then
+		_mount -t $FSTYP `_common_dev_mount_options $*` $SCRATCH_DEV $SCRATCH_MNT
 		return $?
 	fi
 	_mount -t $FSTYP$FUSE_SUBTYP `_scratch_mount_options $*`
@@ -543,10 +557,18 @@ _scratch_unmount()
 	nfs)
 		_nfs_scratch_unmount
 		;;
-	btrfs)
-		_unmount $SCRATCH_MNT
+	*)
+		_scratch_unmount_shallow
 		;;
-	tmpfs)
+	esac
+}
+
+# Unmount the upper scratch fs without unmounting the base fs
+# underneath (if any).
+_scratch_unmount_shallow()
+{
+	case "$FSTYP" in
+	overlay|nfs|btrfs|tmpfs)
 		_unmount $SCRATCH_MNT
 		;;
 	*)
