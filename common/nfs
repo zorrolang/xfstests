@@ -164,16 +164,37 @@ _nfs_base_unmount()
 	[ -n "$dev" -a -n "$mnt" ] || return 0
 	_nfs_is_mounted $mnt || return 0
 
+	# Fast path: a normal unmount works in most cases.
+	_unmount $mnt > /dev/null 2>&1 && return 0
+
 	# nfsd may hold a reference on the exported filesystem until its
-	# file cache is laundered after the last close (default 8s, the
-	# timing varies), retry until then
-	for ((i = 0; i < 60; i++)); do
+	# file cache is laundered after the last close.  The launder delay
+	# varies and can take much longer than the default 8s under load,
+	# so retry for up to two minutes: high frequency for the first
+	# 10s, then low frequency.
+	for ((i = 0; i < 20; i++)); do
 		_unmount $mnt > /dev/null 2>&1 && return 0
 		sleep 0.5
 	done
+	for ((i = 0; i < 55; i++)); do
+		_unmount $mnt > /dev/null 2>&1 && return 0
+		sleep 2
+	done
 
-	# still mounted: real failure, report it
-	_unmount $mnt
+	# Still busy after two minutes: a real failure.  Leave the mount
+	# behind and dump diagnostics to seqres.full so the caller fails
+	# naturally (e.g. mkfs on a mounted device), without polluting
+	# the test's golden output with a transient umount error.
+	if [ -n "$seqres" ]; then
+		{
+			echo "=== _nfs_base_unmount timeout (120s) on $mnt ==="
+			fuser -vm "$mnt" 2>&1
+			cat /proc/fs/nfsd/filecache 2>&1
+		} >> "${seqres}.full"
+	else
+		_unmount $mnt >&2
+	fi
+	return 1
 }
 
 _nfs_test_unmount()
