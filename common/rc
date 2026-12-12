@@ -618,6 +618,24 @@ _scratch_cycle_mount()
     _try_scratch_mount "$opts" || _fail "cycle mount failed"
 }
 
+# Cycle the scratch mount to flush caches without tearing down the
+# base fs.  On managed nfs, a full cycle would unexport the base fs
+# dirs and remount the base fs, which makes the server revoke all of
+# the client's state and sends the client into a state recovery that
+# can stall every subsequent open for ~20 minutes.  Since a cache
+# flush only needs the upper mount cycled, keep the export and the
+# base fs untouched on nfs.  On all other filesystems this behaves
+# exactly like _scratch_cycle_mount().
+_scratch_cycle_mount_flush()
+{
+	if [ "$FSTYP" = nfs ] && _is_base_fs_managed; then
+		_scratch_unmount_shallow
+		_try_scratch_mount $* || _fail "flush cycle mount failed"
+	else
+		_scratch_cycle_mount "$@"
+	fi
+}
+
 _scratch_shutdown()
 {
 	if _is_base_scratch_owned; then
