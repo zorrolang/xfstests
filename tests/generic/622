@@ -93,6 +93,12 @@ _require_xfs_io_command "syncfs"
 # tests that timestamp updates are persisted when they should be; it doesn't
 # test that timestamp updates aren't persisted when they shouldn't be.
 
+# The test checks that atime is updated and visible right after a read.
+# On nfs, atime updates happen on the server, while the client's
+# attribute cache (actimeo) keeps serving the stale atime, so the
+# in-memory checks cannot pass.
+_exclude_fs nfs
+
 _scratch_mkfs &>> $seqres.full
 _scratch_mount
 
