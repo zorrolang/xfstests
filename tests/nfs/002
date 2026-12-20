@@ -1,0 +1,137 @@
+#! /bin/bash
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (c) 2026 Hammerspace, Inc.  All Rights Reserved.
+#
+# FS QA Test No. 002
+#
+# Server-assisted variant of generic/999: confirm on the server that
+# a write delegation has actually been granted for the test directory
+# before running the explicit utimensat scenarios, and _notrun when
+# the server cannot be inspected or grants no delegation.  A granted
+# delegation turns the lost-timestamp failure of generic/999 into a
+# deterministic one: while the delegation is held the client caches
+# explicit times locally and flushes them at delegation return via
+# TIME_DELEG_*, where knfsd ignores values that predate the original
+# time and clamps future values to the current server time.  The
+# states file does not distinguish RFC 9754's WRITE_ATTRS_DELEG flag:
+# any granted write delegation with a live callback channel is enough
+# to exercise the delegation-return flush.
+#
+. ./common/preamble
+_begin_fstest auto quick bigtime
+
+_cleanup()
+{
+	cd /
+	rm -r -f $tmp.*
+	[ -n "$testfile" ] && rm -f "$testfile".*
+}
+
+_require_test
+_require_negative_timestamps
+# The grant assertion is the point of this test, so require an
+# inspectable knfsd server on an NFSv4.2 mount.
+_require_test_nfs_version 4.2
+_require_nfs_server_delegation
+
+testfile=$TEST_DIR/timestamps-deleg-$seq
+
+# Epoch values, timezone-independent.  The future time is computed
+# dynamically so the test never ages into a past value and stops
+# exercising the clamp path.
+past_neg=$(date -u -d "1960-01-01 01:01:00" +%s)
+past_pos=$(date -u -d "2020-01-01 01:01:00" +%s)
+future=$(( $(date +%s) + 86400 * 365 ))
+
+# Clean up files from a previous aborted run, so that every file is
+# created fresh below.
+rm -f "$testfile".*
+
+# 1. File with dirty data, then an explicit time: this exercises the
+#    writeback vs explicit SETATTR ordering, as flushing the data must
+#    not overwrite the explicit time afterwards.
+echo "some data" > $testfile.f1
+touch -d "@$past_neg" $testfile.f1
+
+# 2. Positive time before the original time.
+touch -d "@$past_pos" $testfile.f2
+
+# 3. Future time with dirty data: the future-time counterpart of f1,
+#    exercising the writeback vs explicit SETATTR ordering on the
+#    clamp path.
+echo "some data" > $testfile.f3
+touch -d "@$future" $testfile.f3
+
+# 4. Explicit atime only.
+touch -a -d "@$past_neg" $testfile.f4
+
+# 5. UTIME_NOW must still advance the time (through the delegation
+#    return).  Give the file an old time first, then plain touch.
+touch -d "@$past_pos" $testfile.f5
+touch $testfile.f5
+
+# Client-side sanity: the touches took effect locally.
+ts1=$(stat -c %Y $testfile.f1)
+[ "$ts1" -eq "$past_neg" ] || \
+	_fail "failed to set f1 mtime locally ($ts1)"
+
+_test_cycle_mount
+
+# After the cycle mount every explicit time must have reached the
+# server unchanged, the dirty data must be there, and UTIME_NOW must
+# have advanced well past the old time.  Report every mismatch so
+# that a regression shows all the affected cases at once.
+ts_failures=""
+check_time()
+{
+	local file=$1 field=$2 expected=$3
+	local got=$(stat -c $field $file)
+
+	if [ -z "$got" ]; then
+		echo "$(basename $file): stat $field failed"
+		ts_failures=1
+	elif [ "$got" -ne "$expected" ]; then
+		echo "$(basename $file): expected $field=$expected, got $got"
+		ts_failures=1
+	fi
+}
+check_gt()
+{
+	local file=$1 field=$2 min=$3
+	local got=$(stat -c $field $file)
+
+	if [ -z "$got" ]; then
+		echo "$(basename $file): stat $field failed"
+		ts_failures=1
+	elif [ "$got" -le "$min" ]; then
+		echo "$(basename $file): expected $field > $min, got $got"
+		ts_failures=1
+	fi
+}
+
+check_time $testfile.f1 %X $past_neg
+check_time $testfile.f1 %Y $past_neg
+size=$(stat -c %s $testfile.f1)
+if [ "$size" != "10" ]; then
+	echo "f1: dirty data lost across cycle mount (size $size)"
+	ts_failures=1
+fi
+check_time $testfile.f2 %X $past_pos
+check_time $testfile.f2 %Y $past_pos
+check_time $testfile.f3 %X $future
+check_time $testfile.f3 %Y $future
+size=$(stat -c %s $testfile.f3)
+if [ "$size" != "10" ]; then
+	echo "f3: dirty data lost across cycle mount (size $size)"
+	ts_failures=1
+fi
+check_time $testfile.f4 %X $past_neg
+check_gt $testfile.f4 %Y $past_pos
+check_gt $testfile.f5 %Y $past_pos
+check_gt $testfile.f5 %X $past_pos
+
+[ -z "$ts_failures" ] || _fail "explicit time checks failed"
+
+echo "Silence is golden"
+# success, all done
+_exit 0
