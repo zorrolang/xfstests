@@ -79,8 +79,25 @@ export UNIONMOUNT_TESTSUITE=${UNIONMOUNT_TESTSUITE:=$here/src/unionmount-testsui
 # some constants for nfs setup
 export NFS_MNT="nfs-mnt"
 export NFS_EXPORT="nfs-export"
-# The nfs server exporting the base fs dirs, localhost for now
-export NFS_SERVER="localhost"
+# The server exporting the base filesystem dirs.  Set it in the config
+# file to override _init_nfs_server()'s default, which derives it from
+# TEST_DEV for legacy nfs (server:/path) and falls back to localhost
+# for managed nfs.  It is reset when switching config sections, so a
+# value derived for one section does not leak into the next.  A
+# remote multi-server setup requires an explicit NFS_SERVER.
+export NFS_SERVER=${NFS_SERVER:-}
+
+# Initialize NFS_SERVER when it was not set explicitly.
+_init_nfs_server()
+{
+	[ -n "$NFS_SERVER" ] && return 0
+
+	case "$TEST_DEV" in
+	\[*\]:*)	export NFS_SERVER="${TEST_DEV%%\]:*}]" ;;
+	*:*)	export NFS_SERVER="${TEST_DEV%%:*}" ;;
+	*)	export NFS_SERVER="localhost" ;;
+	esac
+}
 
 # From e2fsprogs/e2fsck/e2fsck.h:
 # Exit code used by fsck-type programs
@@ -537,6 +554,7 @@ _source_specific_fs()
 		;;
 	nfs)
 		. ./common/nfs
+		_init_nfs_server
 		;;
 	afs)
 		;;
@@ -1085,6 +1103,12 @@ _nfs_config_override()
 	#    mounts.
 	[ -b "$TEST_DEV" ] || [ -c "$TEST_DEV" ] || return 0
 
+	# NFS_SERVER is consumed below to build the nfs TEST_DEV, so
+	# initialize it first.  This function can run before
+	# _source_specific_fs() sources common/nfs, hence the helper
+	# lives here in common/config.
+	_init_nfs_server
+
 	# A managed base fs is exported by the local nfs server
 	[ -n "$EXPORTFS_PROG" ] || \
 		_fatal "nfs support requires exportfs (install nfs-utils)"
@@ -1182,6 +1206,9 @@ get_next_config() {
 	unset MKFS_OPTIONS
 	unset FSCK_OPTIONS
 	unset USE_EXTERNAL
+	# NFS_SERVER is derived from TEST_DEV per section, so reset it
+	# here like the other derived options above.
+	unset NFS_SERVER
 
 	# We might have deduced SCRATCH_DEV from the SCRATCH_DEV_POOL in the previous
 	# run, so we have to unset it now.
