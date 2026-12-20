@@ -562,6 +562,7 @@ _source_specific_fs()
 	nfs)
 		_init_nfs_server
 		. ./common/nfs
+		. ./common/multihost
 		;;
 	afs)
 		;;
@@ -1241,6 +1242,7 @@ get_next_config() {
 	# NFS_SERVER is derived from TEST_DEV per section, so reset it
 	# here like the other derived options above.
 	unset NFS_SERVER
+	unset SERVER_SSH_OPTS
 
 	# We might have deduced SCRATCH_DEV from the SCRATCH_DEV_POOL in the previous
 	# run, so we have to unset it now.
