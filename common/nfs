@@ -252,3 +252,38 @@ _require_scratch_nfs_version()
 	fi
 	_scratch_unmount
 }
+
+# Require that the NFS server actually grants delegations on the given
+# mountpoint/directory (defaults to $TEST_DIR).  This is a server-assisted
+# check that creates a probe file under $dir and inspects knfsd's
+# /proc/fs/nfsd/clients/*/states on the server for a "type: deleg" state.
+_require_nfs_server_delegation()
+{
+	local dir=${1:-$TEST_DIR}
+	local probe="$dir/deleg-probe-$$"
+	local granted=0
+	local i
+
+	[ -d "$dir" ] || _fail "Usage: _require_nfs_server_delegation [dir]"
+	_require_server_procfs fs/nfsd/clients
+
+	# On a fresh mount (or new clientid), knfsd's CB_NULL callback probe
+	# is asynchronous and the first OPEN often arrives before the callback
+	# channel is marked UP, so no delegation is granted yet.  Retry a few
+	# times with a short sleep to give the probe time to complete; this
+	# also warms up the callback channel for the test that follows.
+	for i in 1 2 3 4 5; do
+		rm -f "$probe"
+		echo "probe" > "$probe"
+		if _server_root_exec \
+		   'grep -q "type: deleg" /proc/fs/nfsd/clients/*/states 2>/dev/null'; then
+			granted=1
+			break
+		fi
+		sleep 0.5
+	done
+	rm -f "$probe"
+
+	[ $granted -eq 1 ] || \
+		_notrun "NFS server did not grant a delegation on $dir"
+}

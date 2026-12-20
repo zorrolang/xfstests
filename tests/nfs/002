@@ -1,0 +1,107 @@
+#! /bin/bash
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (c) 2026 Hammerspace, Inc.  All Rights Reserved.
+#
+# FS QA Test No. 002
+#
+# Server-assisted variant of generic/816: confirm on the server that
+# an OPEN_DELEGATE_WRITE_ATTRS_DELEG (RFC 9754) delegation has
+# actually been granted before running the explicit utimensat
+# scenarios, and _notrun when the server cannot be inspected or
+# grants no delegation.  A granted delegation turns the
+# lost-timestamp failure of generic/816 into a deterministic one:
+# while the delegation is held the client caches explicit times
+# locally and flushes them at delegation return via TIME_DELEG_*,
+# where knfsd ignores values that predate the original time and
+# clamps future values to the current server time.
+#
+. ./common/preamble
+_begin_fstest auto quick bigtime
+
+_cleanup()
+{
+	cd /
+	rm -r -f $tmp.*
+	rm -f $delegts_files
+}
+
+_require_test
+_require_negative_timestamps
+# The grant assertion is the point of this test, so require an
+# inspectable knfsd server on an NFSv4.2 mount.
+_require_test_nfs_version 4.2
+_require_nfs_server_delegation
+
+testfile=$TEST_DIR/timestamps-deleg-$seq
+delegts_files=$testfile.*
+
+# Epoch values, timezone-independent.  The future time is computed
+# dynamically so the test never ages into a past value and stops
+# exercising the clamp path.
+past_neg=$(date -d "1960-01-01 01:01:00" +%s)
+past_pos=$(date -d "2020-01-01 01:01:00" +%s)
+future=$(( $(date +%s) + 86400 * 365 ))
+
+# Clean up files from a previous aborted run, so that every file is
+# created fresh below.
+rm -f $delegts_files
+
+# 1. File with dirty data, then an explicit time: this exercises the
+#    writeback vs explicit SETATTR ordering, as flushing the data must
+#    not overwrite the explicit time afterwards.
+echo "some data" > $testfile.f1
+touch -d "@$past_neg" $testfile.f1
+
+# 2. Positive time before the original time.
+touch -d "@$past_pos" $testfile.f2
+
+# 3. Future time.  Write data first so that the open can obtain a
+#    write delegation.
+echo "some data" > $testfile.f3
+touch -d "@$future" $testfile.f3
+
+# 4. Explicit atime only.
+touch -a -d "@$past_neg" $testfile.f4
+
+# 5. UTIME_NOW must still advance the time (through the delegation
+#    return).  Give the file an old time first, then plain touch.
+touch -d "@$past_pos" $testfile.f5
+touch $testfile.f5
+
+# Client-side sanity: the touches took effect locally.
+ts1=$(stat -c %Y $testfile.f1)
+[ "$ts1" -eq "$past_neg" ] || \
+	_fail "failed to set f1 mtime locally ($ts1)"
+
+_test_cycle_mount
+
+# After the cycle mount every explicit time must have reached the
+# server unchanged, the dirty data must be there, and UTIME_NOW must
+# have advanced well past the old time.
+check_time()
+{
+	local file=$1 field=$2 expected=$3
+	local got=$(stat -c $field $file)
+
+	[ "$got" -eq "$expected" ] || \
+		_fail "$file: expected $field=$expected, got $got"
+}
+
+check_time $testfile.f1 %X $past_neg
+check_time $testfile.f1 %Y $past_neg
+[ $(stat -c %s $testfile.f1) -eq 10 ] || \
+	_fail "f1: dirty data lost across cycle mount"
+check_time $testfile.f2 %X $past_pos
+check_time $testfile.f2 %Y $past_pos
+check_time $testfile.f3 %X $future
+check_time $testfile.f3 %Y $future
+[ $(stat -c %s $testfile.f3) -eq 10 ] || \
+	_fail "f3: dirty data lost across cycle mount"
+check_time $testfile.f4 %X $past_neg
+ts5=$(stat -c %Y $testfile.f5)
+[ "$ts5" -gt "$past_pos" ] || \
+	_fail "f5: UTIME_NOW did not advance mtime ($ts5)"
+
+echo "Silence is golden"
+# success, all done
+_exit 0

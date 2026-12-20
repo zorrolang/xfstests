@@ -68,3 +68,13 @@ _require_server_side_reachable()
 	_server_root_exec true 2>/dev/null ||
 		_notrun "server $server is not reachable via ssh"
 }
+
+# Require that the server exposes /proc/<entry> (e.g. "fs/nfsd/clients").
+_require_server_procfs()
+{
+	local path="/proc/${1#/}"
+
+	_require_server_side_reachable
+	_server_root_exec "test -e '$path'" 2>/dev/null || \
+		_notrun "server does not expose $path"
+}
