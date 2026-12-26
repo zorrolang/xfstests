@@ -122,7 +122,7 @@ _nfs_scratch_mount()
 				$(_scratch_dev_mount_options $*)
 	else
 		# legacy: mount the user provided server:/export URL directly
-		_mount -t $FSTYP $(_scratch_dev_mount_options $*) "$SCRATCH_DEV" "$SCRATCH_MNT"
+		_try_scratch_mount_shallow $*
 	fi
 }
 
