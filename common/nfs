@@ -103,7 +103,7 @@ _nfs_test_mount()
 				$(_test_dev_mount_options $*)
 	else
 		# legacy: mount the user provided server:/export URL directly
-		_mount -t $FSTYP $(_test_dev_mount_options $*) "$TEST_DEV" "$TEST_DIR"
+		_test_mount_shallow $*
 	fi
 }
 
