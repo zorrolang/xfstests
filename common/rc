@@ -428,6 +428,24 @@ _scratch_mount_options()
 					$SCRATCH_DEV $SCRATCH_MNT
 }
 
+# The test device's mount options: the config's TEST_FS_MOUNT_OPTS and
+# the SELinux options, plus any extra options passed by the caller.
+_test_dev_mount_options()
+{
+	echo $TEST_FS_MOUNT_OPTS $SELINUX_MOUNT_OPTIONS $*
+}
+
+# The test device's full mount options, mirroring
+# _scratch_mount_options(): the test device's mount options, the
+# fs-specific test options, the device and the mount point.
+_test_mount_options()
+{
+	_test_options mount
+
+	echo $(_test_dev_mount_options $*) $TEST_OPTIONS \
+					$TEST_DEV $TEST_DIR
+}
+
 _supports_filetype()
 {
 	local dir=$1
@@ -717,8 +735,7 @@ _test_mount()
         return $?
     fi
 
-    _test_options mount
-    _mount -t $FSTYP$FUSE_SUBTYP $TEST_OPTIONS $TEST_FS_MOUNT_OPTS $SELINUX_MOUNT_OPTIONS $* $TEST_DEV $TEST_DIR
+    _mount -t $FSTYP$FUSE_SUBTYP $(_test_mount_options $*)
     mount_ret=$?
     [ $mount_ret -ne 0 ] && return $mount_ret
     _idmapped_mount $TEST_DEV $TEST_DIR
