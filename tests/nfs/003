@@ -1,0 +1,81 @@
+#! /bin/bash
+# SPDX-License-Identifier: GPL-2.0
+# Copyright (c) 2026 Zorro Lang. All Rights Reserved.
+#
+# FS QA Test No. 003
+#
+# Mounting an NFSv4.1+ test device with max_session_slots=1 must
+# never hang.  A server may reject the CREATE_SESSION, e.g. with
+# NFS4ERR_TOOSMALL, and the client must fail the mount quickly
+# instead of hanging forever in nfs_wait_client_init_complete().
+# A server may also grant more slots than requested: RFC 8881
+# Section 18.36.3 permits the server to change the forechannel
+# ca_maxrequests value in either direction, e.g. raising a one-slot
+# request to a two-slot minimum, and the mount must then succeed
+# and unmount cleanly.  Only a hung mount or failed unmount fails
+# the test.
+#
+. ./common/preamble
+_begin_fstest auto quick mount
+
+# Override the default cleanup function.
+_cleanup()
+{
+	cd /
+	# Restore the module parameter first, so the test device is
+	# remounted below with the original session size.
+	if [ -n "$orig_slots" ]; then
+		echo $orig_slots > $SLOTS_PARAM 2>/dev/null
+	fi
+	# Return a mounted test device to the framework, with a normal
+	# (non single-slot) session.  Only unmount if still mounted, so
+	# _unmount() does not record a spurious failure in $seqres.full.
+	if [ "$test_unmounted" = "1" ]; then
+		_nfs_is_mounted "$TEST_DIR" && _test_unmount_shallow
+		_test_mount_shallow
+	fi
+	rm -r -f $tmp.*
+}
+
+_fixed_by_fs_commit nfs xxxxxxxxxxxx \
+	"NFSv4: fail cleanly when the server rejects a too-small session"
+_require_test
+# The forechannel slot minimum is an NFSv4.1+ session property.
+_require_test_nfs_version 4.1+
+_require_command "$TIMEOUT_PROG" timeout
+
+SLOTS_PARAM=/sys/module/nfs/parameters/max_session_slots
+[ -w "$SLOTS_PARAM" ] || _notrun "$SLOTS_PARAM is not writable"
+
+orig_slots=$(cat $SLOTS_PARAM)
+[ "$orig_slots" -gt 1 ] || _notrun "max_session_slots is already $orig_slots"
+
+# Unmount only the upper test mount: keep the base fs (and, for nfs,
+# the export) alive, and drop the nfs_client so the mount below
+# issues a fresh CREATE_SESSION.
+_test_unmount_shallow || _fail "failed to unmount TEST_DIR"
+test_unmounted=1
+
+echo 1 > $SLOTS_PARAM
+
+# Kill on timeout: the client waits killably, so SIGKILL wakes it
+# and the mount fails instead of leaving a stuck kernel client.
+mount_opts=$(_test_dev_mount_options)
+$TIMEOUT_PROG -s KILL 30 $MOUNT_PROG -t $FSTYP \
+	$mount_opts "$TEST_DEV" "$TEST_DIR" >>$seqres.full 2>&1
+rc=$?
+
+if [ $rc -eq 0 ]; then
+	# The server accepted the one-slot request or granted more
+	# slots than requested (RFC 8881 Section 18.36.3 permits the
+	# server to change the forechannel value in either direction).
+	_test_unmount_shallow || \
+		_fail "umount after a max_session_slots=1 mount failed"
+elif [ $rc -eq 124 -o $rc -eq 137 ]; then
+	_fail "mount with max_session_slots=1 hung instead of failing cleanly"
+fi
+
+# The mount either succeeded and unmounted cleanly or failed within
+# the timeout: both are clean outcomes, as required.
+echo "Silence is golden"
+_exit 0
