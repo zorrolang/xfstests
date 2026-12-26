@@ -224,17 +224,32 @@ _nfs_scratch_unmount()
 	fi
 }
 
-# given an NFS export and a NFS version number, return 0 if
-# the mounted NFS is the given version. e.g.
+# Given an NFS export and an NFS version number (with an optional '+'
+# suffix for "at least this version"), return 0 if the mounted NFS
+# matches. e.g.
 # _is_nfs_version $SCRATCH_DEV 4.2
+# _is_nfs_version $SCRATCH_DEV 4.1+
 _is_nfs_version()
 {
 	local nfs_exp=$1
 	local nfs_ver=$2
-	_fs_options $1 | grep -q "vers=$2"
+	local cur_ver
+
+	cur_ver=$(_fs_options "$nfs_exp" | \
+		sed -nE 's/(^|.*,)vers=([0-9]+(\.[0-9]+)*)(,.*|$)/\2/p')
+	[ -n "$cur_ver" ] || return 1
+	[ -n "${nfs_ver%+}" ] || return 1
+
+	if [[ "$nfs_ver" == *+ ]]; then
+		printf '%s\n%s\n' "${nfs_ver%+}" "$cur_ver" | \
+			LC_ALL=C sort -C -V
+	else
+		[[ "$cur_ver" == "$nfs_ver" || "$cur_ver" == "$nfs_ver".* ]]
+	fi
 }
 
-# require $TEST_DEV mounted as a given NFS version
+# require $TEST_DEV mounted as a given NFS version (an optional '+'
+# suffix means "at least this version")
 # e.g. _require_test_nfs_version 4.2
 _require_test_nfs_version()
 {
@@ -244,7 +259,8 @@ _require_test_nfs_version()
 	fi
 }
 
-# require $SCRATCH_DEV mounted as a given NFS version
+# require $SCRATCH_DEV mounted as a given NFS version (an optional
+# '+' suffix means "at least this version")
 # e.g. _require_scratch_nfs_version 4
 _require_scratch_nfs_version()
 {
