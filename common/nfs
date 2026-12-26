@@ -55,7 +55,7 @@ _nfs_mount()
 	# Re-export is a no-op if the dir is already exported, so it is
 	# safe to call on every mount.
 	$EXPORTFS_PROG -o $NFS_EXPORT_OPTIONS "$NFS_SERVER:$export_dir" || return 1
-	_mount -t $FSTYP `_common_dev_mount_options $*` "$NFS_SERVER:$export_dir" $mnt
+	_mount -t $FSTYP $(_scratch_dev_mount_options $*) "$NFS_SERVER:$export_dir" $mnt
 }
 
 _nfs_base_mount()
@@ -99,7 +99,7 @@ _nfs_test_mount()
 			_nfs_mount $BASE_TEST_DIR/$NFS_EXPORT $TEST_DIR $*
 	else
 		# legacy: mount the user provided server:/export URL directly
-		_mount -t $FSTYP `_common_dev_mount_options $*` $TEST_DEV $TEST_DIR
+		_mount -t $FSTYP $(_scratch_dev_mount_options $*) $TEST_DEV $TEST_DIR
 	fi
 }
 
@@ -117,7 +117,7 @@ _nfs_scratch_mount()
 			_nfs_mount $BASE_SCRATCH_MNT/$NFS_EXPORT $SCRATCH_MNT $*
 	else
 		# legacy: mount the user provided server:/export URL directly
-		_mount -t $FSTYP `_common_dev_mount_options $*` $SCRATCH_DEV $SCRATCH_MNT
+		_mount -t $FSTYP $(_scratch_dev_mount_options $*) $SCRATCH_DEV $SCRATCH_MNT
 	fi
 }
 

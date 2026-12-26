@@ -227,7 +227,7 @@ _dmthin_set_fail()
 _dmthin_mount_options()
 {
 	_scratch_options mount
-	echo `_common_dev_mount_options $*` $SCRATCH_OPTIONS $DMTHIN_VOL_DEV $SCRATCH_MNT
+	echo $(_scratch_dev_mount_options $*) $SCRATCH_OPTIONS $DMTHIN_VOL_DEV $SCRATCH_MNT
 }
 
 _dmthin_mount()

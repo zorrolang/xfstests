@@ -18,7 +18,7 @@ _init_dust()
 _mount_dust()
 {
 	_scratch_options mount
-	_mount -t $FSTYP `_common_dev_mount_options $*` $SCRATCH_OPTIONS \
+	_mount -t $FSTYP $(_scratch_dev_mount_options $*) $SCRATCH_OPTIONS \
 		$DUST_DEV $SCRATCH_MNT
 }
 
