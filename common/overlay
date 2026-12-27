@@ -18,6 +18,9 @@ fi
 
 # helper function to do the actual overlayfs mount operation
 # accepts "-" as upperdir for non-upper overlayfs
+# The caller passes the mount options along with the device and mount
+# point: the test mount uses _test_dev_mount_options() and the scratch
+# mount uses _scratch_dev_mount_options().
 _overlay_mount_dirs()
 {
 	local lowerdir=$1
@@ -29,7 +32,7 @@ _overlay_mount_dirs()
 	[ -n "$upperdir" ] && [ "$upperdir" != "-" ] && \
 		diropts+=",upperdir=$upperdir,workdir=$workdir"
 
-	_mount -t overlay $diropts $(_scratch_dev_mount_options $*)
+	_mount -t overlay $diropts $*
 }
 
 # Mount with mnt/dev of scratch mount and custom mount options
@@ -48,7 +51,8 @@ _overlay_scratch_mount_dirs()
 	shift 3
 
 	_overlay_mount_dirs $lowerdir $upperdir $workdir \
-				$* $BASE_SCRATCH_MNT $SCRATCH_MNT
+				$(_scratch_dev_mount_options $*) \
+				$BASE_SCRATCH_MNT $SCRATCH_MNT
 }
 
 _overlay_mkdirs()
@@ -126,13 +130,14 @@ _overlay_base_test_mount()
 {
 	_overlay_base_mount BASE_TEST_DEV BASE_TEST_DIR \
 			"$BASE_TEST_DEV" "$BASE_TEST_DIR" \
-			$TEST_FS_MOUNT_OPTS $SELINUX_MOUNT_OPTIONS
+			$BASE_TEST_FS_MOUNT_OPTS $SELINUX_MOUNT_OPTIONS
 }
 
 _overlay_test_mount()
 {
 	_overlay_base_test_mount && \
-		_overlay_mount $BASE_TEST_DIR $TEST_DIR $*
+		_overlay_mount $BASE_TEST_DIR $TEST_DIR \
+			$(_test_dev_mount_options $*)
 }
 
 _overlay_base_scratch_mount()
@@ -153,7 +158,8 @@ _overlay_scratch_mount()
 	fi
 
 	_overlay_base_scratch_mount && \
-		_overlay_mount $BASE_SCRATCH_MNT $SCRATCH_MNT $*
+		_overlay_mount $BASE_SCRATCH_MNT $SCRATCH_MNT \
+			$(_scratch_dev_mount_options $*)
 }
 
 _overlay_base_unmount()
@@ -412,12 +418,15 @@ _overlay_check_scratch_dirs()
 
 _overlay_check_fs()
 {
-	# The first arguments is overlay mount point use for checking
-	# overlay filesystem is mounted or not, the remaining arquments
-	# use for mounting overlay base filesystem if it was not mounted.
-	# We shift one to aligns arguments for _overlay_base_mount.
+	# The first argument is the overlay mount point used to check
+	# whether the overlay filesystem is mounted or not, the second
+	# one is the quoted mount options used to remount the overlay,
+	# and the remaining arguments are for mounting the overlay base
+	# filesystem if it was not mounted.  We shift two to align the
+	# arguments for _overlay_base_mount.
 	local ovl_mnt=$1
-	shift 1
+	local ovl_opts=$2
+	shift 2
 
 	local base_dev=$3
 	local base_mnt=$4
@@ -450,7 +459,7 @@ _overlay_check_fs()
 		_overlay_base_unmount "$base_dev" "$base_mnt"
 	elif [ $ret -eq 0 -a -n "$ovl_mounted" ]; then
 		# overlay was mounted, remount besides extra mount options
-		_overlay_mount $base_mnt $ovl_mnt
+		_overlay_mount $base_mnt $ovl_mnt $ovl_opts
 		ret=$?
 	fi
 
@@ -467,15 +476,15 @@ _overlay_check_fs()
 
 _check_overlay_test_fs()
 {
-	_overlay_check_fs "$TEST_DIR" \
+	_overlay_check_fs "$TEST_DIR" "$(_test_dev_mount_options)" \
 		BASE_TEST_DEV BASE_TEST_DIR \
 		"$BASE_TEST_DEV" "$BASE_TEST_DIR" \
-		$TEST_FS_MOUNT_OPTS $SELINUX_MOUNT_OPTIONS
+		$BASE_TEST_FS_MOUNT_OPTS $SELINUX_MOUNT_OPTIONS
 }
 
 _check_overlay_scratch_fs()
 {
-	_overlay_check_fs "$SCRATCH_MNT" \
+	_overlay_check_fs "$SCRATCH_MNT" "$(_scratch_dev_mount_options)" \
 		BASE_SCRATCH_DEV BASE_SCRATCH_MNT \
 		"$BASE_SCRATCH_DEV" "$BASE_SCRATCH_MNT" \
 		$BASE_MOUNT_OPTIONS $SELINUX_MOUNT_OPTIONS

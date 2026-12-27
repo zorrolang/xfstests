@@ -44,7 +44,7 @@ mkdir -p $tmp/{lower,mnt}
 # mount overlay using upper from another overlay upper
 # should fail
 _overlay_mount_dirs $tmp/lower $SCRATCH_MNT/upper \
-  $SCRATCH_MNT/work overlay $tmp/mnt > /dev/null 2>&1
+  $SCRATCH_MNT/work $(_scratch_dev_mount_options) overlay $tmp/mnt > /dev/null 2>&1
 if [ $? -ne 0 ] ; then
 	echo "Silence is golden"
 else
