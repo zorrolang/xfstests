@@ -668,18 +668,19 @@ _canonicalize_mountpoint()
 	# command substitution, so a message printed here would be
 	# swallowed into the variable instead of aborting the run.  The
 	# callers _fatal() in the main shell with the correct message.
-	if [ "$FSTYP" != "overlay" ] || [[ "$name" == BASE_* ]]; then
+	if [[ "$FSTYP" != "overlay" && "$FSTYP" != "nfs" ]] || \
+	   [[ "$name" == BASE_* ]]; then
 		return 1
 	fi
 
-	# base fs may not be mounted yet, so just check that parent dir
-	# exists (where base fs will be mounted) because we are going to
-	# mkdir the overlay mount point dir anyway
+	# The base fs may not be mounted yet, so just check that the
+	# parent dir exists (where the base fs will be mounted): the
+	# overlay/nfs mount point dir is created on mount anyway.
 	base=`basename "$dir"`
 	parent=`dirname "$dir"`
 	parent=`_canonicalize_mountpoint BASE_$name "$parent"` || return 1
 
-	# prepend the overlay mount point to canonical parent path
+	# append the overlay/nfs mount point to the canonical parent path
 	echo "$parent/$base"
 }
 
