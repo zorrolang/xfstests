@@ -21,7 +21,10 @@ fi
 
 # helper function to do the actual nfs mount operation.
 # Given a base fs dir, export it on the local nfs server and mount
-# the export on the given mnt.
+# the export on the given mnt: the remaining arguments are the mount
+# options passed by the caller, the test mount uses
+# _test_dev_mount_options() and the scratch mount uses
+# _scratch_dev_mount_options().
 _nfs_mount()
 {
 	local export_dir=$1
@@ -55,7 +58,7 @@ _nfs_mount()
 	# Re-export is a no-op if the dir is already exported, so it is
 	# safe to call on every mount.
 	$EXPORTFS_PROG -o $NFS_EXPORT_OPTIONS "$NFS_SERVER:$export_dir" || return 1
-	_mount -t $FSTYP $(_scratch_dev_mount_options $*) "$NFS_SERVER:$export_dir" $mnt
+	_mount -t $FSTYP "$@" "$NFS_SERVER:$export_dir" $mnt
 }
 
 _nfs_base_mount()
@@ -89,17 +92,18 @@ _nfs_base_test_mount()
 {
 	_nfs_base_mount BASE_TEST_DEV BASE_TEST_DIR \
 			"$BASE_TEST_DEV" "$BASE_TEST_DIR" \
-			$BASE_MOUNT_OPTIONS $SELINUX_MOUNT_OPTIONS
+			$BASE_TEST_FS_MOUNT_OPTS $SELINUX_MOUNT_OPTIONS
 }
 
 _nfs_test_mount()
 {
 	if _is_base_fs_managed; then
 		_nfs_base_test_mount && \
-			_nfs_mount $BASE_TEST_DIR/$NFS_EXPORT $TEST_DIR $*
+			_nfs_mount $BASE_TEST_DIR/$NFS_EXPORT $TEST_DIR \
+				$(_test_dev_mount_options $*)
 	else
 		# legacy: mount the user provided server:/export URL directly
-		_mount -t $FSTYP $(_scratch_dev_mount_options $*) $TEST_DEV $TEST_DIR
+		_mount -t $FSTYP $(_test_dev_mount_options $*) $TEST_DEV $TEST_DIR
 	fi
 }
 
@@ -114,7 +118,8 @@ _nfs_scratch_mount()
 {
 	if _is_base_fs_managed; then
 		_nfs_base_scratch_mount && \
-			_nfs_mount $BASE_SCRATCH_MNT/$NFS_EXPORT $SCRATCH_MNT $*
+			_nfs_mount $BASE_SCRATCH_MNT/$NFS_EXPORT $SCRATCH_MNT \
+				$(_scratch_dev_mount_options $*)
 	else
 		# legacy: mount the user provided server:/export URL directly
 		_mount -t $FSTYP $(_scratch_dev_mount_options $*) $SCRATCH_DEV $SCRATCH_MNT

@@ -1110,12 +1110,16 @@ _nfs_config_override()
 	# leftover from previous _nfs_config_override, so don't use that
 	# value for base fs mount
 	[ "$MOUNT_OPTIONS" != "$NFS_MOUNT_OPTIONS" ] || unset MOUNT_OPTIONS
+	[ "$TEST_FS_MOUNT_OPTS" != "$NFS_MOUNT_OPTIONS" ] || \
+		unset TEST_FS_MOUNT_OPTS
 	export BASE_MOUNT_OPTIONS="$MOUNT_OPTIONS"
+	export BASE_TEST_FS_MOUNT_OPTS="$TEST_FS_MOUNT_OPTS"
 
 	# Set TEST vars to nfs export and mount dirs inside base fs
 	export TEST_DEV="$NFS_SERVER:$BASE_TEST_DIR/$NFS_EXPORT"
 	export TEST_DIR="$(_upper_test_dir)"
 	export MOUNT_OPTIONS="$NFS_MOUNT_OPTIONS"
+	export TEST_FS_MOUNT_OPTS="$NFS_MOUNT_OPTIONS"
 
 	[ -b "$SCRATCH_DEV" ] || [ -c "$SCRATCH_DEV" ] || return 0
 
@@ -1141,6 +1145,10 @@ _nfs_config_restore()
 	[ -z "$BASE_SCRATCH_DEV" ] || export SCRATCH_DEV=$BASE_SCRATCH_DEV
 	[ -z "$BASE_SCRATCH_MNT" ] || export SCRATCH_MNT=$BASE_SCRATCH_MNT
 	[ -z "$BASE_MOUNT_OPTIONS" ] || export MOUNT_OPTIONS=$BASE_MOUNT_OPTIONS
+	# Restore even when the original value was empty, so that an
+	# overridden value does not leak into the next config section.
+	[ -z "${BASE_TEST_FS_MOUNT_OPTS+x}" ] || \
+		export TEST_FS_MOUNT_OPTS="$BASE_TEST_FS_MOUNT_OPTS"
 }
 
 # Parse config section options. This function will parse all the configuration
