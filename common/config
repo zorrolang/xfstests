@@ -653,23 +653,31 @@ _canonicalize_mountpoint()
 {
 	local name=$1
 	local dir=$2
+	local base parent
+
+	# An empty dir would canonicalize to $PWD/ via dirname's "."
+	[ -z "$dir" ] && return 1
 
 	if [ -d "$dir" ]; then
 		# this follows symlinks and removes all trailing "/"s
 		readlink -e "$dir"
-		return 0
+		return
 	fi
 
+	# Fail silently: callers capture this function's output in a
+	# command substitution, so a message printed here would be
+	# swallowed into the variable instead of aborting the run.  The
+	# callers _fatal() in the main shell with the correct message.
 	if [ "$FSTYP" != "overlay" ] || [[ "$name" == BASE_* ]]; then
-		_fatal "common/config: $name ($dir) is not a directory"
+		return 1
 	fi
 
 	# base fs may not be mounted yet, so just check that parent dir
 	# exists (where base fs will be mounted) because we are going to
 	# mkdir the overlay mount point dir anyway
-	local base=`basename $dir`
-	local parent=`dirname $dir`
-	parent=`_canonicalize_mountpoint BASE_$name "$parent"`
+	base=`basename "$dir"`
+	parent=`dirname "$dir"`
+	parent=`_canonicalize_mountpoint BASE_$name "$parent"` || return 1
 
 	# prepend the overlay mount point to canonical parent path
 	echo "$parent/$base"
@@ -1255,7 +1263,10 @@ get_next_config() {
 	fi
 
 	_check_device TEST_DEV required $TEST_DEV
-	export TEST_DIR=`_canonicalize_mountpoint TEST_DIR $TEST_DIR`
+	local canonical_dir
+	canonical_dir=`_canonicalize_mountpoint TEST_DIR "$TEST_DIR"` || \
+		_fatal "common/config: TEST_DIR ($TEST_DIR) is not a directory"
+	export TEST_DIR="$canonical_dir"
 
 	# a btrfs tester will set only SCRATCH_DEV_POOL, we will put first of its dev
 	# to SCRATCH_DEV and rest to SCRATCH_DEV_POOL to maintain the backward compatibility
@@ -1270,7 +1281,11 @@ get_next_config() {
 	fi
 
 	_check_device SCRATCH_DEV optional $SCRATCH_DEV
-	export SCRATCH_MNT=`_canonicalize_mountpoint SCRATCH_MNT $SCRATCH_MNT`
+	if [ -n "$SCRATCH_MNT" ]; then
+		canonical_dir=`_canonicalize_mountpoint SCRATCH_MNT "$SCRATCH_MNT"` || \
+			_fatal "common/config: SCRATCH_MNT ($SCRATCH_MNT) is not a directory"
+		export SCRATCH_MNT="$canonical_dir"
+	fi
 
 	if [ -n "$USE_EXTERNAL" ]; then
 		_check_device TEST_RTDEV optional $TEST_RTDEV
@@ -1311,8 +1326,15 @@ else
 
 	# canonicalize the mount points
 	# this follows symlinks and removes all trailing "/"s
-	export TEST_DIR=`_canonicalize_mountpoint TEST_DIR $TEST_DIR`
-	export SCRATCH_MNT=`_canonicalize_mountpoint SCRATCH_MNT $SCRATCH_MNT`
+	canonical_dir=`_canonicalize_mountpoint TEST_DIR "$TEST_DIR"` || \
+		_fatal "common/config: TEST_DIR ($TEST_DIR) is not a directory"
+	export TEST_DIR="$canonical_dir"
+	if [ -n "$SCRATCH_MNT" ]; then
+		canonical_dir=`_canonicalize_mountpoint SCRATCH_MNT "$SCRATCH_MNT"` || \
+			_fatal "common/config: SCRATCH_MNT ($SCRATCH_MNT) is not a directory"
+		export SCRATCH_MNT="$canonical_dir"
+	fi
+	unset canonical_dir
 
 	# Normalize the config state for upper fs testing (see above)
 	_upper_config_override
